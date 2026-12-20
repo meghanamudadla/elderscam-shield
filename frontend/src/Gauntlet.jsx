@@ -12,10 +12,8 @@ const API_BASE = import.meta.env.VITE_API_BASE || '/api'
 // ---------------------------------------------------------------------------
 const GAUNTLET_COPY = {
   en: {
-    langEn: 'EN',
-    langTe: 'తె',
     title: 'Scam Practice Gauntlet',
-    subtitle: '8 rounds to train your eye — read the message and guess before you check.',
+    subtitle: '10 rounds to train your eye — read the message and guess before you check.',
     score: 'Score',
     round: 'Round',
     of: 'of',
@@ -44,10 +42,8 @@ const GAUNTLET_COPY = {
     adviceLabel: 'What to do next',
   },
   te: {
-    langEn: 'EN',
-    langTe: 'తె',
     title: 'మోసం గుర్తింపు ప్రాక్టీస్',
-    subtitle: '8 రౌండ్లు — సందేశం చదివి, తనిఖీ చేసే ముందు మీరే ఊహించండి.',
+    subtitle: '10 రౌండ్లు — సందేశం చదివి, తనిఖీ చేసే ముందు మీరే ఊహించండి.',
     score: 'స్కోరు',
     round: 'రౌండ్',
     of: '/',
@@ -78,9 +74,8 @@ const GAUNTLET_COPY = {
 }
 
 // ---------------------------------------------------------------------------
-// Fixed quiz set: 8 messages — 4 known scams, 4 safe/routine ones — each with
-// its known ground-truth verdict. Covers categories beyond the App examples
-// (lottery fee, user-triggered OTP, known contact, bank appointment).
+// Fixed quiz set: 4 scams, 2 suspicious messages, and 4 safe/routine messages.
+// Each question has a ground-truth verdict independent of the live analysis.
 // ---------------------------------------------------------------------------
 const GAUNTLET_SET = [
   {
@@ -113,6 +108,22 @@ const GAUNTLET_SET = [
     text: {
       en: 'Congratulations! You have won a lottery prize of 25 lakh rupees. To receive your prize, pay a small processing fee and taxes first. Send money now to claim your winnings before the deadline.',
       te: 'అభినందనలు! మీరు 25 లక్షల రూపాయల లాటరీ బహుమతి గెలుచుకున్నారు. బహుమతి పొందడానికి ముందు చిన్న ప్రాసెసింగ్ ఫీజు మరియు పన్నులు చెల్లించండి. గడువు లోపు డబ్బు పంపి మీ బహుమతిని క్లెయిమ్ చేయండి.',
+    },
+  },
+  {
+    id: 'delivery-address-confirmation',
+    expectedVerdict: 'suspicious',
+    text: {
+      en: 'Your parcel could not be delivered. Reply with your building and flat number so the delivery worker can try again.',
+      te: 'మీ పార్సెల్‌ను అందించలేకపోయాం. డెలివరీ సిబ్బంది మళ్లీ ప్రయత్నించేందుకు మీ భవనం మరియు ఫ్లాట్ నంబర్‌ను ప్రత్యుత్తరంగా పంపండి.',
+    },
+  },
+  {
+    id: 'debit-card-delivery-confirmation',
+    expectedVerdict: 'suspicious',
+    text: {
+      en: 'Your new debit card is ready. Reply YES to this message to arrange delivery. If you did not request a card, check with your bank using its official app.',
+      te: 'మీ కొత్త డెబిట్ కార్డు సిద్ధంగా ఉంది. డెలివరీ కోసం ఈ సందేశానికి YES అని ప్రత్యుత్తరం ఇవ్వండి. మీరు కార్డు కోరుకోకపోతే, బ్యాంక్ అధికారిక యాప్ ద్వారా తనిఖీ చేయండి.',
     },
   },
   {
@@ -170,8 +181,7 @@ function shuffle(items) {
   return arr
 }
 
-export default function Gauntlet() {
-  const [lang, setLang] = useState('en')
+export default function Gauntlet({ lang }) {
   const t = GAUNTLET_COPY[lang]
   const [round, setRound] = useState(0) // index into deck
   const [deck, setDeck] = useState(() => shuffle(GAUNTLET_SET))
@@ -181,17 +191,14 @@ export default function Gauntlet() {
   const [analyzeError, setAnalyzeError] = useState(false)
   const [checking, setChecking] = useState(false)
   const [finished, setFinished] = useState(false)
+  const analysisControllerRef = useRef(null)
 
-  // ---- single source of truth for language ---------------------------------
-  // `lang` state drives BOTH the /analyze request language (via langRef, used
-  // in makeGuess below) and every GAUNTLET_COPY[lang] label (via t) — there
-  // is exactly one language value in this component. langRef is a live
-  // mirror, re-synced after EVERY render, so no closure can read a stale
-  // language, and the displayed message text uses the same live `lang`.
-  const langRef = useRef(lang)
   useEffect(() => {
-    langRef.current = lang
-  })
+    return () => {
+      analysisControllerRef.current?.abort()
+      analysisControllerRef.current = null
+    }
+  }, [])
 
   const total = deck.length
   const item = deck[round]
@@ -210,25 +217,33 @@ export default function Gauntlet() {
   const makeGuess = async (value) => {
     if (answered || checking) return
     setGuess(value)
+    if (value === item.expectedVerdict) setScore((s) => s + 1)
     setChecking(true)
     setAnalyzeError(false)
+    const controller = new AbortController()
+    analysisControllerRef.current?.abort()
+    analysisControllerRef.current = controller
     try {
       const res = await fetch(`${API_BASE}/analyze`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message: item.text[langRef.current], language: langRef.current }),
+        body: JSON.stringify({ message: item.text[lang], language: lang }),
+        signal: controller.signal,
       })
       if (!res.ok) throw new Error(String(res.status))
       setAnalysis(await res.json())
-    } catch {
-      setAnalyzeError(true)
+    } catch (error) {
+      if (error?.name !== 'AbortError') setAnalyzeError(true)
     } finally {
-      setChecking(false)
+      if (analysisControllerRef.current === controller) {
+        analysisControllerRef.current = null
+        setChecking(false)
+      }
     }
-    if (value === item.expectedVerdict) setScore((s) => s + 1)
   }
 
   const next = () => {
+    if (checking) return
     setGuess(null)
     setAnalysis(null)
     setAnalyzeError(false)
@@ -245,18 +260,6 @@ export default function Gauntlet() {
     borderRadius: 20,
     padding: '26px 28px',
     boxShadow: COLORS.cardShadow,
-  }
-
-  const pillStyle = {
-    border: `1px solid ${COLORS.hairline}`,
-    background: 'transparent',
-    color: COLORS.text,
-    fontFamily: FONT.sans,
-    fontWeight: 600,
-    fontSize: 15,
-    borderRadius: 999,
-    padding: '8px 16px',
-    cursor: 'pointer',
   }
 
   // ---- final score screen -------------------------------------------------
@@ -327,7 +330,7 @@ export default function Gauntlet() {
       }}
     >
       <style>{PAGE_STYLES}</style>
-      {/* header row: title + score + language toggle */}
+      {/* header row: title + score */}
       <header style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap' }}>
         <div>
           <h1 style={{ margin: 0, fontFamily: FONT.serif, fontSize: 28, fontWeight: 700 }}>
@@ -336,31 +339,6 @@ export default function Gauntlet() {
           <p style={{ margin: '4px 0 0', color: COLORS.textMuted, fontSize: 14 }}>{t.subtitle}</p>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          <div
-            style={{
-              display: 'flex',
-              gap: 6,
-              background: COLORS.bgPanel,
-              border: `1px solid ${COLORS.hairline}`,
-              borderRadius: 999,
-              padding: 4,
-            }}
-          >
-            {['en', 'te'].map((code) => (
-              <button
-                key={code}
-                onClick={() => setLang(code)}
-                style={{
-                  ...pillStyle,
-                  ...(lang === code
-                    ? { background: COLORS.lantern, color: COLORS.text, borderColor: COLORS.lantern }
-                    : {}),
-                }}
-              >
-                {code === 'en' ? t.langEn : t.langTe}
-              </button>
-            ))}
-          </div>
           <span
             style={{
               fontFamily: FONT.mono,
@@ -445,7 +423,7 @@ export default function Gauntlet() {
               <p style={{ margin: '14px 0 0', color: COLORS.danger, fontSize: 15 }}>
                 {t.analyzeError}
               </p>
-            ) : analysis ? (
+            ) : analysis && analysis.verdict === item.expectedVerdict ? (
               <div style={{ marginTop: 14, background: COLORS.bgPanelRaised, border: `1px solid ${COLORS.hairline}`, borderRadius: 14, padding: 16 }}>
                 <p style={{ margin: 0, fontFamily: FONT.mono, fontSize: 12, letterSpacing: 1, color: COLORS.textMuted }}>
                   {t.whatShieldSays} — {t[VERDICT_LABEL_KEY[analysis.verdict]]} ({analysis.confidence}%)
@@ -482,6 +460,7 @@ export default function Gauntlet() {
 
             <button
               onClick={next}
+              disabled={checking}
               className="btn-primary"
               style={{
                 marginTop: 18,

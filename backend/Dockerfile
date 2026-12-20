@@ -16,4 +16,6 @@ COPY app ./app
 
 # No --reload in production; bind 0.0.0.0 so the container is reachable.
 EXPOSE 8000
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+# The backend port is internal to the Compose network; only the frontend
+# reverse proxy can reach it. Trust forwarded client IPs from that proxy.
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers", "--forwarded-allow-ips", "*"]

@@ -53,5 +53,10 @@ def check_number_reputation(phone_number: str) -> dict:
         }
     except Exception as e:
         # Never let a search failure break the whole verdict pipeline
-        logger.warning("Tavily web search failed for %s: %s", phone_number, e)
-        return {"checked": False, "suspicious": False, "summary": f"Search failed: {e}", "top_titles": []}
+        logger.warning("Tavily web search failed (%s).", type(e).__name__)
+        return {
+            "checked": False,
+            "suspicious": False,
+            "summary": "Search failed",
+            "top_titles": [],
+        }

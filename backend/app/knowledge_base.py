@@ -115,6 +115,56 @@ KNOWLEDGE_BASE: list[dict] = [
         ),
     },
     {
+        "id": "upi-collect-qr-scam",
+        "category": "scam",
+        "text": (
+            "Scan this QR code or approve the UPI collect request to receive your "
+            "cashback, refund, or prize. Enter your UPI PIN to accept the payment."
+        ),
+    },
+    {
+        "id": "remote-access-app-scam",
+        "category": "scam",
+        "text": (
+            "Install AnyDesk, TeamViewer, or another remote-access app and share "
+            "the access code so our support agent can issue your refund or fix "
+            "your bank account."
+        ),
+    },
+    {
+        "id": "sim-deactivation-scam",
+        "category": "scam",
+        "text": (
+            "Your SIM card will be deactivated today because your KYC is incomplete. "
+            "Call this number or click the link immediately to keep your phone line active."
+        ),
+    },
+    {
+        "id": "electricity-disconnection-scam",
+        "category": "scam",
+        "text": (
+            "Your electricity connection will be disconnected tonight because your "
+            "bill is unpaid. Pay immediately through this link or call our officer."
+        ),
+    },
+    {
+        "id": "grandchild-voice-clone-scam",
+        "category": "scam",
+        "text": (
+            "Grandma, I am your grandson and I am in trouble. I need money urgently; "
+            "please transfer it now and do not tell anyone. A caller may use a cloned "
+            "voice to pretend to be a grandchild."
+        ),
+    },
+    {
+        "id": "fake-bank-official-call",
+        "category": "scam",
+        "text": (
+            "I am calling from your bank. Your account is at risk, so transfer your "
+            "savings to this safe account immediately to protect your money."
+        ),
+    },
+    {
         "id": "fake_credit_withdrawal",
         "category": "scam",
         "text": (

@@ -3,16 +3,24 @@
 Run:  uvicorn app.main:app --reload   (from backend/)
 """
 
-import base64
 import datetime as dt
 import io
 import logging
 import os
+import re
+import threading
+import time
+import warnings
+from collections import deque
+from contextlib import asynccontextmanager
+from typing import Literal
 
-from fastapi import FastAPI, File, HTTPException, Query, UploadFile
+from fastapi import FastAPI, File, HTTPException, Query, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import Response
+from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, Field
+from PIL import Image, UnidentifiedImageError
+from starlette.concurrency import run_in_threadpool
 
 from .langgraph_pipeline import run_pipeline
 from .schemas import AnalyzeRequest, ReportIn, VerdictResponse
@@ -21,61 +29,122 @@ from .translate import TranslationError, translate_text
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
-app = FastAPI(title="Scam Shield", version="1.0.0")
+
+def _docs_urls(app_env: str | None = None) -> dict[str, str | None]:
+    if (app_env or os.getenv("APP_ENV", "development")).lower() == "production":
+        return {"docs_url": None, "redoc_url": None, "openapi_url": None}
+    return {
+        "docs_url": "/docs",
+        "redoc_url": "/redoc",
+        "openapi_url": "/openapi.json",
+    }
 
 
-def _ascii_safe(text: str) -> str:
-    """Make a string safe for Windows consoles that cannot print Unicode."""
-    return text.encode("ascii", "replace").decode("ascii")
+def _cors_origins() -> list[str]:
+    configured = os.getenv("CORS_ORIGINS") or (
+        "http://localhost:5173,http://localhost:8080"
+    )
+    origins = [origin.strip() for origin in configured.split(",") if origin.strip()]
+    if not origins or "*" in origins:
+        raise ValueError("CORS_ORIGINS must contain explicit origins and cannot include '*'")
+    return origins
 
 
-@app.on_event("startup")
 def translation_self_test() -> None:
-    """Run a quick translation sanity check on server start.
-
-    Logs a clear success/failure message so operators immediately know
-    whether live translation is working in this environment.
-    """
+    """Run an optional translation probe without logging message contents."""
     test_text = "This is a scam message asking for money."
     try:
         translated = translate_text(test_text, "te")
         telugu_chars = sum(1 for ch in translated if 0x0C00 <= ord(ch) <= 0x0C7F)
         if telugu_chars > 0:
-            logger.info(
-                "Translation self-test PASSED: %r -> %s (%d Telugu chars)",
-                test_text,
-                _ascii_safe(translated[:80]),
-                telugu_chars,
-            )
+            logger.info("Translation self-test passed (%d Telugu characters).", telugu_chars)
         else:
-            logger.warning(
-                "Translation self-test returned NO Telugu characters: %r",
-                _ascii_safe(translated[:120]),
-            )
-    except TranslationError as exc:
+            logger.warning("Translation self-test returned no Telugu characters.")
+    except TranslationError:
         logger.error(
             "Translation self-test FAILED - all backends unreachable. Telugu "
-            "requests will show English until this is fixed (check GEMINI_API_KEY "
-            "and network access). Detail: %s",
-            exc,
+            "requests will show English until this is fixed."
         )
-    except Exception as exc:  # noqa: BLE001 — never block startup on the probe
-        logger.error("Translation self-test ERROR: %s", exc)
+    except Exception as exc:
+        logger.error("Translation self-test failed (%s).", type(exc).__name__)
 
-# Dev-only: allow any origin so the Vite dev server (localhost:5173) can call
-# us. Tighten to an explicit origin allowlist before real deployment.
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    if os.getenv("TRANSLATION_SELF_TEST", "").lower() in {"1", "true", "yes"}:
+        threading.Thread(target=translation_self_test, daemon=True).start()
+    yield
+
+
+app = FastAPI(
+    title="Scam Shield",
+    version="1.0.0",
+    lifespan=lifespan,
+    **_docs_urls(),
+)
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=_cors_origins(),
     allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
-# Community reports are stored in memory for now (dev/demo).
-# TODO(prod): replace with PostgreSQL (or any durable store) before real
-# deployment — in-memory data is lost on restart and not shared across workers.
-REPORTS: list[dict] = []
+RATE_LIMIT_RULES = {
+    "/analyze": (30, 60),
+    "/speak": (10, 60),
+    "/extract-message-from-image": (10, 60),
+    "/reports": (10, 60),
+}
+_RATE_LIMIT_BUCKETS: dict[tuple[str, str], deque[float]] = {}
+_RATE_LIMIT_LOCK = threading.Lock()
+_RATE_LIMIT_MAX_CLIENTS = 10000
+
+REPORTS: deque[dict] = deque(maxlen=5000)
+_REPORTS_LOCK = threading.Lock()
+
+_REPORT_REDACTION = "[redacted]"
+_URL_RE = re.compile(
+    r"\b(?:https?://|www\.)[^\s<>]+|"
+    r"\b(?:[a-z0-9-]+\.)+(?:com|in|org|net|co|io|gov|edu)\b(?:/[^\s<>]*)?",
+    re.IGNORECASE,
+)
+_EMAIL_RE = re.compile(r"\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b", re.IGNORECASE)
+_PHONE_RE = re.compile(
+    r"(?<!\w)(?:\+?91[\s().-]?)?[6-9](?:[\s().-]?\d){9}(?!\w)"
+)
+_DIGIT_RUN_RE = re.compile(r"\d+")
+def _client_ip(request: Request) -> str:
+    return request.client.host if request.client else "unknown"
+
+
+@app.middleware("http")
+async def rate_limit_requests(request: Request, call_next):
+    rule = RATE_LIMIT_RULES.get(request.url.path)
+    if request.method == "POST" and rule:
+        limit, window_seconds = rule
+        now = time.monotonic()
+        key = (request.url.path, _client_ip(request))
+        cutoff = now - window_seconds
+        with _RATE_LIMIT_LOCK:
+            bucket = _RATE_LIMIT_BUCKETS.setdefault(key, deque())
+            while bucket and bucket[0] <= cutoff:
+                bucket.popleft()
+            if len(bucket) >= limit:
+                retry_after = max(1, int(bucket[0] + window_seconds - now + 0.999))
+                return JSONResponse(
+                    status_code=429,
+                    content={"detail": "Too many requests. Please try again later."},
+                    headers={"Retry-After": str(retry_after)},
+                )
+            bucket.append(now)
+            if len(_RATE_LIMIT_BUCKETS) > _RATE_LIMIT_MAX_CLIENTS:
+                oldest_key = next(iter(_RATE_LIMIT_BUCKETS))
+                if oldest_key != key:
+                    _RATE_LIMIT_BUCKETS.pop(oldest_key, None)
+
+    return await call_next(request)
 
 
 @app.get("/health")
@@ -92,8 +161,10 @@ def analyze(req: AnalyzeRequest) -> dict:
 
 
 class SpeakRequest(BaseModel):
-    message: str = Field(..., description="The text to read aloud")
-    language: str = Field("en", description='Spoken language: "en" or "te"')
+    message: str = Field(..., max_length=5000, description="The text to read aloud")
+    language: Literal["en", "te"] = Field(
+        "en", description='Spoken language: "en" or "te"'
+    )
 
 
 @app.post("/speak")
@@ -116,8 +187,8 @@ def speak(req: SpeakRequest) -> Response:
         buf = io.BytesIO()
         tts.write_to_fp(buf)
         return Response(content=buf.getvalue(), media_type="audio/mpeg")
-    except Exception as exc:  # noqa: BLE001 — any gTTS/network failure → 503
-        logger.warning("TTS failed (%s)", exc)
+    except Exception as exc:
+        logger.warning("TTS failed (%s).", type(exc).__name__)
         raise HTTPException(
             status_code=503,
             detail=(
@@ -129,20 +200,34 @@ def speak(req: SpeakRequest) -> Response:
 
 @app.post("/reports")
 def create_report(report: ReportIn) -> dict:
-    REPORTS.append(
-        {
-            "snippet": report.snippet,
-            "verdict": report.verdict,
-            "category": report.category,
-            "reported_at": dt.datetime.now(dt.timezone.utc).isoformat(),
-        }
-    )
-    return {"count": len(REPORTS)}
+    stored = {
+        "snippet": _redact_report_snippet(report.snippet),
+        "verdict": report.verdict,
+        "category": report.category,
+        "reported_at": dt.datetime.now(dt.timezone.utc).isoformat(),
+    }
+    with _REPORTS_LOCK:
+        if not any(
+            (entry["snippet"], entry["verdict"], entry["category"])
+            == (stored["snippet"], stored["verdict"], stored["category"])
+            for entry in REPORTS
+        ):
+            REPORTS.append(stored)
+        return {"count": len(REPORTS)}
+
+
+def _redact_report_snippet(snippet: str) -> str:
+    redacted = _URL_RE.sub(_REPORT_REDACTION, snippet)
+    redacted = _EMAIL_RE.sub(_REPORT_REDACTION, redacted)
+    redacted = _PHONE_RE.sub(_REPORT_REDACTION, redacted)
+    redacted = _DIGIT_RUN_RE.sub(_REPORT_REDACTION, redacted)
+    return redacted
 
 
 @app.get("/reports")
 def list_reports(limit: int = Query(5, ge=1, le=50)) -> list[dict]:
-    return REPORTS[-limit:][::-1]
+    with _REPORTS_LOCK:
+        return list(REPORTS)[-limit:][::-1]
 
 
 @app.get("/reports/summary")
@@ -151,8 +236,21 @@ def reports_summary() -> dict:
 
     Response shape: {"categories": [{"category": "...", "count": N}, ...], "total": M}
     """
+    cutoff = dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=7)
+    with _REPORTS_LOCK:
+        current_reports = list(REPORTS)
     counts: dict[str, int] = {}
-    for report in REPORTS:
+    for report in current_reports:
+        try:
+            reported_at = dt.datetime.fromisoformat(
+                report["reported_at"].replace("Z", "+00:00")
+            )
+            if reported_at.tzinfo is None:
+                reported_at = reported_at.replace(tzinfo=dt.timezone.utc)
+            if reported_at < cutoff:
+                continue
+        except (KeyError, TypeError, ValueError):
+            continue
         category = report.get("category") or "other"
         counts[category] = counts.get(category, 0) + 1
     categories = sorted(
@@ -160,7 +258,7 @@ def reports_summary() -> dict:
         key=lambda item: item["count"],
         reverse=True,
     )
-    return {"categories": categories, "total": len(REPORTS)}
+    return {"categories": categories, "total": sum(counts.values())}
 
 
 # ---------------------------------------------------------------------------
@@ -180,9 +278,8 @@ def reports_summary() -> dict:
 # (400, 401, 403, 404) fail immediately.
 # ---------------------------------------------------------------------------
 
-# Vision model: Google Gemini 1.5 Flash (multimodal). Free tier available at
-# https://aistudio.google.com/app/apikey (key starts with AIzaSy...).
-VISION_MODEL = "gemini-1.5-flash"
+# Gemini 3.8 Flash is the current supported multimodal Flash model.
+VISION_MODEL = os.getenv("GEMINI_VISION_MODEL", "gemini-3.8-flash")
 
 VISION_SYSTEM_PROMPT = (
     "You are a text extractor for a scam-detection app. "
@@ -212,26 +309,162 @@ VISION_SYSTEM_PROMPT = (
     "If you cannot find any message text at all, return exactly: [NO_TEXT_FOUND]"
 )
 
-VISION_API_URL = (
-    "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
-)
-
-# Retry configuration
 VISION_MAX_ATTEMPTS = 3
 VISION_BASE_DELAY_S = 1.0
 VISION_TRANSIENT_STATUSES = {429, 500, 502, 503, 504}
+MAX_UPLOAD_BYTES = 8 * 1024 * 1024
+MAX_IMAGE_PIXELS = 40_000_000
+
+
+def _http_status_code(exc: Exception) -> int | None:
+    status_code = getattr(exc, "status_code", None)
+    if status_code is None:
+        status_code = getattr(exc, "code", None)
+    if status_code is None:
+        status_code = getattr(getattr(exc, "response", None), "status_code", None)
+    return status_code if isinstance(status_code, int) else None
 
 
 def _is_transient_failure(exc: Exception) -> bool:
-    """Check if an exception represents a transient, retryable failure."""
-    exc_type = type(exc).__name__
-    if exc_type in ("Timeout", "ConnectionError", "ChunkedEncodingError", "ContentDecodingError"):
+    """Retry only transport failures and explicitly retryable HTTP statuses."""
+    if _http_status_code(exc) in VISION_TRANSIENT_STATUSES:
         return True
-    exc_str = str(exc)
-    for status in VISION_TRANSIENT_STATUSES:
-        if str(status) in exc_str:
-            return True
-    return False
+    return type(exc).__name__ in {
+        "Timeout",
+        "TimeoutException",
+        "ConnectError",
+        "ConnectTimeout",
+        "ReadTimeout",
+        "WriteTimeout",
+        "PoolTimeout",
+        "ConnectionError",
+    }
+
+
+def _verify_image(raw_bytes: bytes, declared_mime: str) -> str:
+    try:
+        with warnings.catch_warnings():
+            warnings.simplefilter("error", Image.DecompressionBombWarning)
+            with Image.open(io.BytesIO(raw_bytes)) as image:
+                image_format = image.format
+                if image.width * image.height > MAX_IMAGE_PIXELS:
+                    raise HTTPException(status_code=400, detail="Image dimensions are too large.")
+                image.verify()
+    except HTTPException:
+        raise
+    except (
+        Image.DecompressionBombError,
+        Image.DecompressionBombWarning,
+        UnidentifiedImageError,
+        OSError,
+        ValueError,
+    ) as exc:
+        raise HTTPException(
+            status_code=400, detail="The uploaded file is not a valid image."
+        ) from exc
+
+    actual_mime = Image.MIME.get(image_format or "")
+    aliases = {"image/jpg": "image/jpeg"}
+    if not actual_mime or aliases.get(declared_mime, declared_mime) != actual_mime:
+        raise HTTPException(
+            status_code=400, detail="The image content does not match its declared type."
+        )
+    return actual_mime
+
+
+async def _read_limited_upload(file: UploadFile) -> bytes:
+    chunks: list[bytes] = []
+    size = 0
+    while True:
+        chunk = await file.read(64 * 1024)
+        if not chunk:
+            break
+        size += len(chunk)
+        if size > MAX_UPLOAD_BYTES:
+            raise HTTPException(status_code=413, detail="Image uploads must be 8 MB or smaller.")
+        chunks.append(chunk)
+    if not size:
+        raise HTTPException(status_code=400, detail="The uploaded image was empty.")
+    return b"".join(chunks)
+
+
+def _generate_with_gemini(raw_bytes: bytes, mime: str, api_key: str) -> str:
+    from google import genai
+
+    client = genai.Client(api_key=api_key)
+    try:
+        response = client.models.generate_content(
+            model=VISION_MODEL,
+            contents=[
+                {
+                    "role": "user",
+                    "parts": [
+                        {"text": "Extract only the message text from this screenshot."},
+                        {
+                            "inline_data": {
+                                "mime_type": mime,
+                                "data": raw_bytes,
+                            }
+                        },
+                    ],
+                }
+            ],
+            config={
+                "system_instruction": VISION_SYSTEM_PROMPT,
+                "temperature": 0.1,
+                "max_output_tokens": 1024,
+            },
+        )
+    finally:
+        client.close()
+
+    text = (response.text or "").strip()
+    if not text or text == "[NO_TEXT_FOUND]":
+        raise ValueError("No message text found in image.")
+    return text
+
+
+def _extract_message(raw_bytes: bytes, filename: str, mime: str) -> dict:
+    api_key = os.environ.get("GEMINI_API_KEY")
+    if api_key:
+        for attempt in range(1, VISION_MAX_ATTEMPTS + 1):
+            try:
+                text = _generate_with_gemini(raw_bytes, mime, api_key)
+                logger.info("Vision extraction succeeded on attempt %d.", attempt)
+                return {"text": text}
+            except Exception as exc:
+                transient = _is_transient_failure(exc)
+                logger.warning(
+                    "Vision attempt %d/%d failed (%s, HTTP %s).",
+                    attempt,
+                    VISION_MAX_ATTEMPTS,
+                    type(exc).__name__,
+                    _http_status_code(exc),
+                )
+                if not transient or attempt >= VISION_MAX_ATTEMPTS:
+                    break
+                time.sleep(VISION_BASE_DELAY_S * attempt)
+    else:
+        logger.info("Gemini vision is not configured; trying OCR fallback.")
+
+    try:
+        from .ocr_extract import extract_raw_text
+        from .llm import filter_real_message
+
+        raw_ocr = extract_raw_text(raw_bytes, filename)
+        if not raw_ocr:
+            raise RuntimeError("OCR returned no text.")
+        cleaned = filter_real_message(raw_ocr) or raw_ocr
+        return {"text": cleaned}
+    except Exception as exc:
+        logger.error("OCR fallback failed (%s).", type(exc).__name__)
+        raise HTTPException(
+            status_code=503,
+            detail=(
+                "Vision extraction failed (both Gemini and OCR.space unavailable). "
+                "The app will fall back to on-device OCR."
+            ),
+        ) from None
 
 
 @app.post("/extract-message-from-image")
@@ -246,113 +479,7 @@ async def extract_message_from_image(file: UploadFile = File(...)) -> dict:
     if not file.content_type or not file.content_type.startswith("image/"):
         raise HTTPException(status_code=400, detail="Please upload an image file.")
 
-    raw_bytes = await file.read()
-    if not raw_bytes:
-        raise HTTPException(status_code=400, detail="The uploaded image was empty.")
-
+    raw_bytes = await _read_limited_upload(file)
+    mime = _verify_image(raw_bytes, file.content_type)
     filename = file.filename or "image.png"
-    mime = file.content_type or "image/png"
-
-    # ----- PATH 1: Gemini vision (primary) -----
-    api_key = os.environ.get("GEMINI_API_KEY")
-    if api_key:
-        import requests  # already a dependency; imported lazily
-
-        b64 = base64.b64encode(raw_bytes).decode("ascii")
-        payload = {
-            "systemInstruction": {"parts": [{"text": VISION_SYSTEM_PROMPT}]},
-            "contents": [
-                {
-                    "parts": [
-                        {"text": "Extract only the message text from this screenshot."},
-                        {"inline_data": {"mime_type": mime, "data": b64}},
-                    ]
-                }
-            ],
-            "generationConfig": {"temperature": 0.1, "maxOutputTokens": 1024},
-        }
-
-        gemini_exc: Exception | None = None
-        for attempt in range(1, VISION_MAX_ATTEMPTS + 1):
-            try:
-                resp = requests.post(
-                    VISION_API_URL.format(model=VISION_MODEL),
-                    params={"key": api_key},
-                    json=payload,
-                    timeout=60,
-                )
-                resp.raise_for_status()
-                data = resp.json()
-
-                parts = (
-                    data.get("candidates", [{}])[0]
-                    .get("content", {})
-                    .get("parts", [])
-                )
-                text = "".join(p.get("text", "") for p in parts).strip()
-                if not text:
-                    if "error" in data:
-                        raise RuntimeError(data["error"])
-                    raise RuntimeError("Gemini returned no extractable text")
-
-                if text.strip() == "[NO_TEXT_FOUND]":
-                    raise RuntimeError("Gemini found no message text in the screenshot")
-
-                logger.info("Vision extraction succeeded on attempt %d/%d", attempt, VISION_MAX_ATTEMPTS)
-                return {"text": text}
-
-            except Exception as exc:  # noqa: BLE001
-                gemini_exc = exc
-                is_transient = _is_transient_failure(exc)
-                logger.warning(
-                    "Vision attempt %d/%d failed (%s)%s",
-                    attempt,
-                    VISION_MAX_ATTEMPTS,
-                    exc,
-                    " — retrying" if (is_transient and attempt < VISION_MAX_ATTEMPTS) else " — not retryable" if not is_transient else " — max attempts reached",
-                )
-                if not is_transient or attempt >= VISION_MAX_ATTEMPTS:
-                    break
-                delay = VISION_BASE_DELAY_S * attempt
-                logger.info("Waiting %.1fs before retry...", delay)
-                import time
-                time.sleep(delay)
-
-        logger.warning(
-            "Gemini vision failed after %d attempt(s) (%s); trying OCR.space fallback.",
-            VISION_MAX_ATTEMPTS,
-            gemini_exc,
-        )
-    else:
-        logger.info("No GEMINI_API_KEY configured; skipping Gemini, trying OCR.space.")
-
-    # ----- PATH 2: OCR.space + Groq semantic filter (fallback) -----
-    try:
-        from .ocr_extract import extract_raw_text
-        from .llm import filter_real_message
-
-        raw_ocr = extract_raw_text(raw_bytes, filename)
-        if not raw_ocr:
-            raise RuntimeError("OCR.space returned empty text")
-        logger.info("OCR.space raw extraction succeeded (%d chars)", len(raw_ocr))
-
-        cleaned = filter_real_message(raw_ocr)
-        if not cleaned:
-            cleaned = raw_ocr  # Groq filtering emptied it; use raw OCR
-        logger.info("Groq semantic filter done (%d chars)", len(cleaned))
-        return {"text": cleaned}
-
-    except Exception as ocr_exc:  # noqa: BLE001
-        logger.error(
-            "OCR.space fallback also failed (%s); frontend will use Tesseract.js.",
-            ocr_exc,
-        )
-
-    # ----- PATH 3: 503 → client-side Tesseract.js (last resort) -----
-    raise HTTPException(
-        status_code=503,
-        detail=(
-            "Vision extraction failed (both Gemini and OCR.space unavailable). "
-            "The app will fall back to on-device OCR."
-        ),
-    )
+    return await run_in_threadpool(_extract_message, raw_bytes, filename, mime)

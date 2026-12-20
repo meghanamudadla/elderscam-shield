@@ -69,6 +69,7 @@ def _format(state: PipelineState) -> dict:
         "red_flags": verdict["red_flags"],
         "advice": verdict["advice"],
         "matched_patterns": [p.id for p in state["patterns"]],
+        "source": verdict.get("source"),
     }
     return {"response": response}
 

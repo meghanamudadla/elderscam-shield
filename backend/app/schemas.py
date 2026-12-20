@@ -1,11 +1,21 @@
 """Pydantic request/response models shared by the API."""
 
-from pydantic import BaseModel, Field
+from typing import Literal
+
+from pydantic import BaseModel, Field, field_validator
+
+from .knowledge_base import KNOWLEDGE_BASE
+
+_PATTERN_IDS = {pattern["id"] for pattern in KNOWLEDGE_BASE}
 
 
 class AnalyzeRequest(BaseModel):
-    message: str = Field(..., description="The suspicious message to analyze")
-    language: str = Field("en", description='Reply language: "en" or "te"')
+    message: str = Field(
+        ..., max_length=5000, description="The suspicious message to analyze"
+    )
+    language: Literal["en", "te"] = Field(
+        "en", description='Reply language: "en" or "te"'
+    )
 
 
 class VerdictResponse(BaseModel):
@@ -17,14 +27,24 @@ class VerdictResponse(BaseModel):
     matched_patterns: list[str] = Field(
         default_factory=list, description="IDs of knowledge-base patterns matched"
     )
+    source: Literal["ai", "offline_rules"] | None = None
 
 
 class ReportIn(BaseModel):
     snippet: str = Field(..., max_length=200, description="Short snippet of the message")
-    verdict: str = Field(..., description="Verdict given for this message")
+    verdict: Literal["scam", "suspicious", "safe"] = Field(
+        ..., description="Verdict given for this message"
+    )
     category: str = Field(
         "other", description="Top matched knowledge-base pattern id (or 'other')"
     )
+
+    @field_validator("category")
+    @classmethod
+    def validate_category(cls, value: str) -> str:
+        if value != "other" and value not in _PATTERN_IDS:
+            raise ValueError("category must be a known pattern id or 'other'")
+        return value
 
 
 class ReportOut(BaseModel):

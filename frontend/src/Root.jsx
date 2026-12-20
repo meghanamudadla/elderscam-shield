@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import App from './App.jsx'
 import Gauntlet from './Gauntlet.jsx'
 import { COLORS, FONT } from './tokens.js'
@@ -10,8 +10,15 @@ const ROOT_COPY = {
 
 export default function Root() {
   const [tab, setTab] = useState('check')
-  const [lang, setLang] = useState('en')
+  const [lang, setLang] = useState(() =>
+    localStorage.getItem('scam-shield-language') === 'te' ? 'te' : 'en'
+  )
   const t = ROOT_COPY[lang]
+
+  useEffect(() => {
+    localStorage.setItem('scam-shield-language', lang)
+    document.documentElement.lang = lang
+  }, [lang])
 
   return (
     <div>
@@ -106,7 +113,12 @@ export default function Root() {
           </div>
         </div>
       </div>
-      {tab === 'check' ? <App /> : <Gauntlet />}
+      <div hidden={tab !== 'check'}>
+        <App lang={lang} />
+      </div>
+      <div hidden={tab !== 'practice'}>
+        <Gauntlet lang={lang} />
+      </div>
     </div>
   )
 }

@@ -1,13 +1,6 @@
 // Unit tests for dangerousFileCheck.js
 //
-// NOT YET EXECUTABLE — no test runner is installed in this project.
-// To activate: run `npm install -D vitest` and add `"test": "vitest"` to
-// the "scripts" section of package.json, then run `npm test`.
-//
-// These tests are here as a documented specification of expected behavior,
-// not just a manual click-through. Keeping them here (even dormant) means
-// they're ready to run the moment a test runner is added, and they serve
-// as clear documentation of exactly what the dangerous-file check must do.
+// Run with `npm test`; these tests specify the required filename-check behavior.
 
 import { describe, test, expect } from "vitest";
 import { checkDangerousFile, buildDangerousFileVerdict } from "./dangerousFileCheck";
@@ -21,6 +14,10 @@ describe("checkDangerousFile", () => {
   test("flags .bat files", () => expect(checkDangerousFile("run.bat")).toBe(true));
   test("flags .sh files", () => expect(checkDangerousFile("script.sh")).toBe(true));
   test("flags .jar files", () => expect(checkDangerousFile("app.jar")).toBe(true));
+  test.each([".zip", ".scr", ".vbs", ".ps1", ".lnk", ".dmg", ".cmd", ".hta"])(
+    "flags %s files",
+    (extension) => expect(checkDangerousFile(`invoice${extension}`)).toBe(true),
+  );
   test("is case-insensitive (.APK)", () => expect(checkDangerousFile("VIRUS.APK")).toBe(true));
   test("is case-insensitive (.Apk)", () => expect(checkDangerousFile("Virus.Apk")).toBe(true));
 
@@ -51,5 +48,13 @@ describe("buildDangerousFileVerdict", () => {
     // Telugu reasoning should contain Telugu characters
     const hasTeluguChars = /[\u0C00-\u0C7F]/.test(v.reasoning);
     expect(hasTeluguChars).toBe(true);
+  });
+
+  test("uses the detected extension in the warning", () => {
+    const verdict = buildDangerousFileVerdict("en", "invoice.scr");
+
+    expect(verdict.reasoning).toContain(".scr");
+    expect(verdict.reasoning).not.toContain(".apk");
+    expect(verdict.red_flags.join(" ")).toContain(".scr");
   });
 });

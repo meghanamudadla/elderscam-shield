@@ -31,7 +31,7 @@ if not api_key:
     print("ERROR: GEMINI_API_KEY not found in .env or environment")
     sys.exit(1)
 
-print(f"[KEY] Using API key starting with: {api_key[:12]}... (len={len(api_key)})")
+print("[KEY] Gemini API key loaded.")
 
 # ---------------------------------------------------------------------------
 # Pick the test image — use cropped_sms.png if it exists, else fullscreen
@@ -68,7 +68,7 @@ elif image_path.lower().endswith(".webp"):
 # ---------------------------------------------------------------------------
 # Exact same constants as main.py
 # ---------------------------------------------------------------------------
-VISION_MODEL = "gemini-2.5-flash"
+VISION_MODEL = os.getenv("GEMINI_VISION_MODEL", "gemini-3.8-flash")
 VISION_SYSTEM_PROMPT = (
     "This is a screenshot of a messaging or caller-ID app. Extract ONLY the "
     "actual message text that a person sent or received — the real "
@@ -113,14 +113,12 @@ except ImportError:
 url = VISION_API_URL.format(model=VISION_MODEL)
 resp = requests.post(
     url,
-    params={"key": api_key},
+    headers={"x-goog-api-key": api_key},
     json=payload,
     timeout=60,
 )
 
 print(f"\n[RESPONSE] HTTP status: {resp.status_code}")
-print(f"[RESPONSE] Headers: {dict(resp.headers)}")
-print(f"\n[RESPONSE BODY — RAW]:\n{resp.text}")
 
 # ---------------------------------------------------------------------------
 # Try to parse and extract text
@@ -129,7 +127,7 @@ print("\n--- PARSED RESULT ---")
 try:
     data = resp.json()
     if "error" in data:
-        print(f"LAYER 1: FAIL — API returned error: {data['error']}")
+        print("LAYER 1: FAIL — API returned an error.")
     else:
         parts = (
             data.get("candidates", [{}])[0]
@@ -145,4 +143,4 @@ try:
             print(f"LAYER 1: FAIL — No text extracted. finishReason={finish}")
             print(f"Full parsed candidates: {json.dumps(data.get('candidates', []), indent=2)}")
 except Exception as e:
-    print(f"LAYER 1: FAIL — Could not parse response as JSON: {e}")
+    print(f"LAYER 1: FAIL — Could not parse response as JSON ({type(e).__name__}).")

@@ -37,12 +37,13 @@ class SimpleRetriever:
     def retrieve(self, query: str, k: int = 4) -> list[RetrievedPattern]:
         """Rank knowledge-base patterns against the query, descending by score.
 
-        Always returns at least 1 result, even on a very weak match — the
-        pipeline needs *something* to reason over. The fallback result is the
-        most similar pattern by raw score (which will just be low).
+        Returns no patterns when every score is zero. An unrelated message
+        must not inherit the verdict of an arbitrary knowledge-base entry.
         """
         query_vec = self._vectorizer.transform([query or ""])
         scores = cosine_similarity(query_vec, self._pattern_matrix).flatten()
+        if not len(scores) or max(scores) <= 0:
+            return []
         ranked = sorted(
             (
                 RetrievedPattern(

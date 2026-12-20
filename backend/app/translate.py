@@ -8,11 +8,10 @@ Backend chain (first success wins):
   Batched verdict path: Gemini -> Groq -> GoogleTranslator
   Single-string path:   Gemini -> GoogleTranslator -> MyMemory
 
-Every failed attempt is logged at WARNING level with the backend name,
-the exception, and the text that failed, so a broken environment is
-diagnosable from the server console instead of failing silently. When
-every backend fails, TranslationError is raised — the English source is
-NEVER silently substituted (callers decide how to degrade gracefully).
+Failures are logged without message contents, provider response text, or
+credentials. When every backend fails, TranslationError is raised — the
+English source is NEVER silently substituted (callers decide how to degrade
+gracefully).
 
 There are intentionally NO hardcoded canned translations here: output
 must always come from a live translator.
@@ -50,8 +49,8 @@ _MYMEMORY_LOCALES = {
     "te": "te-IN",
 }
 
-_GEMINI_MODEL = "gemini-2.5-flash"
-_GROQ_MODEL = "openai/gpt-oss-120b"
+_GEMINI_MODEL = os.getenv("GEMINI_TRANSLATION_MODEL", "gemini-3.8-flash")
+_GROQ_MODEL = os.getenv("GROQ_MODEL", "openai/gpt-oss-120b")
 _GROQ_RATE_RETRY_DELAY_S = 1.5
 
 # Free-tier quota is tiny (e.g. 5 requests/min/model). After a 429 we put the
@@ -61,38 +60,41 @@ _GROQ_RATE_RETRY_DELAY_S = 1.5
 _GEMINI_COOLDOWN_S = 30.0
 
 _gemini_lock = threading.Lock()
-_gemini_model = None  # created lazily on first successful init
+_gemini_client = None  # created lazily on first successful init
 _gemini_cooldown_until = 0.0  # time.time() before which gemini should not be tried
 
 
 def _is_rate_limit(exc: Exception) -> bool:
-    msg = str(exc).lower()
-    return "429" in msg or "quota" in msg or "rate limit" in msg
+    status_code = getattr(exc, "status_code", None)
+    if status_code is None:
+        status_code = getattr(exc, "code", None)
+    if status_code is None:
+        status_code = getattr(getattr(exc, "response", None), "status_code", None)
+    return status_code == 429
 
 
-def _get_gemini_model():
-    """Lazily create the shared Gemini model instance (thread-safe, once).
+def _get_gemini_client():
+    """Lazily create the shared Gemini client (thread-safe, once).
 
     Returns None when the library is missing or no API key is configured,
     letting the caller skip straight to the next backend.
     """
-    global _gemini_model
-    if _gemini_model is not None:
-        return _gemini_model
+    global _gemini_client
+    if _gemini_client is not None:
+        return _gemini_client
     if not os.environ.get("GEMINI_API_KEY"):
         return None
     with _gemini_lock:
-        if _gemini_model is None:
+        if _gemini_client is None:
             try:
-                import google.generativeai as genai
+                from google import genai
 
-                genai.configure(api_key=os.environ["GEMINI_API_KEY"])
-                _gemini_model = genai.GenerativeModel(_GEMINI_MODEL)
+                _gemini_client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
                 logger.info("Gemini translation backend ready (%s).", _GEMINI_MODEL)
             except Exception as exc:
-                logger.warning("Gemini init failed (%s); backend disabled.", exc)
+                logger.warning("Gemini init failed (%s); backend disabled.", type(exc).__name__)
                 return None
-    return _gemini_model
+    return _gemini_client
 
 
 def _strip_wrapping_quotes(text: str) -> str:
@@ -124,8 +126,8 @@ def _gemini_translate(text: str, target: str) -> str:
     global _gemini_cooldown_until
     if time.time() < _gemini_cooldown_until:
         raise RuntimeError("Gemini in rate-limit cooldown; skipping this attempt")
-    model = _get_gemini_model()
-    if model is None:
+    client = _get_gemini_client()
+    if client is None:
         raise RuntimeError("Gemini unavailable (missing library or GEMINI_API_KEY)")
     language = _LANGUAGE_NAMES.get(target, target)
     prompt = (
@@ -133,7 +135,10 @@ def _gemini_translate(text: str, target: str) -> str:
         f"translated text - no quotes, no explanation:\n\n{text}"
     )
     try:
-        response = model.generate_content(prompt)
+        response = client.models.generate_content(
+            model=_GEMINI_MODEL,
+            contents=prompt,
+        )
     except Exception as exc:
         if _is_rate_limit(exc):
             # Open a cooldown window so the rest of this request (and near-term
@@ -178,8 +183,8 @@ def _gemini_translate_batch(fields: dict, target: str) -> dict:
     global _gemini_cooldown_until
     if time.time() < _gemini_cooldown_until:
         raise RuntimeError("Gemini in rate-limit cooldown; skipping this attempt")
-    model = _get_gemini_model()
-    if model is None:
+    client = _get_gemini_client()
+    if client is None:
         raise RuntimeError("Gemini unavailable (missing library or GEMINI_API_KEY)")
     language = _LANGUAGE_NAMES.get(target, target)
     prompt = (
@@ -189,7 +194,10 @@ def _gemini_translate_batch(fields: dict, target: str) -> dict:
         f"{json.dumps(fields, ensure_ascii=False)}"
     )
     try:
-        response = model.generate_content(prompt)
+        response = client.models.generate_content(
+            model=_GEMINI_MODEL,
+            contents=prompt,
+        )
     except Exception as exc:
         if _is_rate_limit(exc):
             _gemini_cooldown_until = time.time() + _GEMINI_COOLDOWN_S
@@ -213,10 +221,11 @@ def _gemini_translate_batch(fields: dict, target: str) -> dict:
         raise ValueError("batch response shape does not match input")
 
     # Warm the per-string cache so identical lines never re-hit any backend.
-    for flag_src, flag_dst in zip(fields["red_flags"], out["red_flags"]):
-        _cache[(target, flag_src)] = flag_dst
-    for adv_src, adv_dst in zip(fields["advice"], out["advice"]):
-        _cache[(target, adv_src)] = adv_dst
+    _remember_translations(
+        target,
+        list(zip(fields["red_flags"], out["red_flags"]))
+        + list(zip(fields["advice"], out["advice"])),
+    )
     return out
 
 
@@ -253,7 +262,7 @@ def _get_groq_client():
                 _groq_client = Groq(api_key=api_key)
                 logger.info("Groq translation backend ready (%s).", _GROQ_MODEL)
             except Exception as exc:
-                logger.warning("Groq init failed (%s); backend disabled.", exc)
+                logger.warning("Groq init failed (%s); backend disabled.", type(exc).__name__)
                 return None
     return _groq_client
 
@@ -317,10 +326,11 @@ def _groq_translate_batch(fields: dict, target: str) -> dict:
         raise ValueError("batch response shape does not match input")
 
     # Warm the per-string cache so identical lines never re-hit any backend.
-    for flag_src, flag_dst in zip(payload["red_flags"], out["red_flags"]):
-        _cache[(target, flag_src)] = flag_dst
-    for adv_src, adv_dst in zip(payload["advice"], out["advice"]):
-        _cache[(target, adv_src)] = adv_dst
+    _remember_translations(
+        target,
+        list(zip(payload["red_flags"], out["red_flags"]))
+        + list(zip(payload["advice"], out["advice"])),
+    )
     return out
 
 
@@ -363,12 +373,12 @@ def translate_verdict_payload(
             return _resolve_payload_backend(name)(fields, target)
         except Exception as exc:
             logger.warning(
-                "Batch translation backend %r failed (verdict=%r): %s",
+                "Batch translation backend %r failed (verdict=%r, error=%s).",
                 name,
                 verdict,
-                exc,
+                type(exc).__name__,
             )
-            failures.append(f"{name}: {exc}")
+            failures.append(f"{name}: {type(exc).__name__}")
     raise TranslationError(
         f"all batch backends failed for target={target!r} [{'; '.join(failures)}]"
     )
@@ -391,6 +401,16 @@ def _resolve_backend(name: str):
 # are answered from memory. FIFO eviction keeps it bounded.
 _cache: dict[tuple[str, str], str] = {}
 _CACHE_MAX = 512
+_CACHE_LOCK = threading.Lock()
+
+
+def _remember_translations(target: str, translations: list[tuple[str, str]]) -> None:
+    with _CACHE_LOCK:
+        for source, translated in translations:
+            key = (target, source)
+            if key not in _cache and len(_cache) >= _CACHE_MAX:
+                _cache.pop(next(iter(_cache)))
+            _cache[key] = translated
 
 
 def translate_text(
@@ -415,7 +435,8 @@ def translate_text(
         return text
 
     cache_key = (target, text)
-    cached = _cache.get(cache_key)
+    with _CACHE_LOCK:
+        cached = _cache.get(cache_key)
     if cached is not None:
         return cached
 
@@ -423,20 +444,20 @@ def translate_text(
     for name in _BACKEND_NAMES:
         try:
             translated = _resolve_backend(name)(text, target)
-            if len(_cache) >= _CACHE_MAX:
-                _cache.pop(next(iter(_cache)))
-            _cache[cache_key] = translated
+            with _CACHE_LOCK:
+                if len(_cache) >= _CACHE_MAX:
+                    _cache.pop(next(iter(_cache)))
+                _cache[cache_key] = translated
             return translated
         except Exception as exc:
             logger.warning(
-                "Translation backend %r failed (verdict=%r kind=%r): %s | text=%r",
+                "Translation backend %r failed (verdict=%r kind=%r, error=%s).",
                 name,
                 verdict,
                 kind,
-                exc,
-                text[:120],
+                type(exc).__name__,
             )
-            failures.append(f"{name}: {exc}")
+            failures.append(f"{name}: {type(exc).__name__}")
 
     raise TranslationError(f"all backends failed for target={target!r} [{'; '.join(failures)}]")
 

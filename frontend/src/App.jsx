@@ -1,7 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createWorker } from 'tesseract.js'
 import { COLORS, FONT, PAGE_STYLES } from './tokens.js'
-import { checkDangerousFile, buildDangerousFileVerdict } from './dangerousFileCheck.js'
+import {
+  buildDangerousFileVerdict,
+  checkDangerousFile,
+  DANGEROUS_EXTENSIONS,
+} from './dangerousFileCheck.js'
+import { speechRecognitionErrorMessage } from './speechRecognitionErrors.js'
+import { stripUiNoise } from './stripUiNoise.js'
 
 // ---------------------------------------------------------------------------
 // Backend base URL. In dev, the Vite proxy forwards /api/* -> http://127.0.0.1:8000
@@ -29,8 +35,6 @@ const COPY = {
   en: {
     title: 'Scam Shield',
     subtitle: 'Verify the message below',
-    langEn: 'EN',
-    langTe: 'తె',
     statusChecking: 'checking…',
     statusOnline: 'backend online',
     statusOffline: 'backend offline',
@@ -41,6 +45,11 @@ const COPY = {
     mic: 'Speak the message',
     listening: 'Listening… speak now',
     micUnsupported: 'Voice input is not supported in this browser.',
+    micPermissionDenied: 'Microphone permission was denied. Allow microphone access and try again.',
+    micNoSpeech: 'No speech was heard. Please try again and speak clearly.',
+    micNetwork: 'Voice input could not connect to the speech service. Check your connection and try again.',
+    micMicrophoneUnavailable: 'The microphone is unavailable. Check that it is connected and not being used by another app.',
+    micError: 'Voice input stopped unexpectedly. Please try again.',
     confirmRecording: 'Use this text',
     uploadScreenshot: 'Upload a screenshot',
     readingScreenshot: 'Reading the screenshot…',
@@ -56,10 +65,11 @@ const COPY = {
     verdictScam: 'SCAM',
     verdictSuspicious: 'SUSPICIOUS',
     verdictSafe: 'SAFE',
-    verdictFraud: 'FRAUD',
     headlineScam: 'Likely a scam — be very careful.',
     headlineSuspicious: 'Looks suspicious — verify before acting.',
-    headlineSafe: 'Looks safe — no red flags found.',
+    headlineSafe:
+      'No obvious scam signs found. If it asks for money or an OTP, still stop and check with your bank or family.',
+    offlineRulesNotice: 'Offline check: no AI service was available. Treat this as a cautious rules-based result.',
     confidence: 'confidence',
     reasoningLabel: 'Why we think so',
     redFlagsLabel: 'Red flags we found',
@@ -102,8 +112,6 @@ const COPY = {
   te: {
     title: 'Scam Shield',
     subtitle: 'కింది సందేశాన్ని తనిఖీ చేయండి.',
-    langEn: 'EN',
-    langTe: 'తె',
     statusChecking: 'తనిఖీ…',
     statusOnline: 'సర్వర్ ఆన్‌లైన్',
     statusOffline: 'సర్వర్ ఆఫ్‌లైన్',
@@ -114,6 +122,11 @@ const COPY = {
     mic: 'సందేశం మాట్లాడండి',
     listening: 'వింటున్నాం… ఇప్పుడు మాట్లాడండి',
     micUnsupported: 'ఈ బ్రౌజర్ లో వాయిస్ ఇన్‌పుట్ సపోర్ట్ చేయదు.',
+    micPermissionDenied: 'మైక్రోఫోన్ అనుమతి నిరాకరించబడింది. మైక్రోఫోన్ యాక్సెస్‌ను అనుమతించి మళ్లీ ప్రయత్నించండి.',
+    micNoSpeech: 'మాట వినిపించలేదు. దయచేసి స్పష్టంగా మాట్లాడి మళ్లీ ప్రయత్నించండి.',
+    micNetwork: 'వాయిస్ సేవకు కనెక్ట్ కాలేకపోయాం. మీ ఇంటర్నెట్‌ను తనిఖీ చేసి మళ్లీ ప్రయత్నించండి.',
+    micMicrophoneUnavailable: 'మైక్రోఫోన్ అందుబాటులో లేదు. అది కనెక్ట్ అయి ఉందో, మరో యాప్ ఉపయోగించడం లేదో తనిఖీ చేయండి.',
+    micError: 'వాయిస్ ఇన్‌పుట్ అనుకోకుండా ఆగిపోయింది. మళ్లీ ప్రయత్నించండి.',
     confirmRecording: 'ఈ టెక్స్ట్ ఉపయోగించండి',
     uploadScreenshot: 'స్క్రీన్‌షాట్ అప్‌లోడ్ చేయండి',
     readingScreenshot: 'స్క్రీన్‌షాట్ చదువుతున్నాం…',
@@ -129,16 +142,17 @@ const COPY = {
 verdictScam: 'మోసం',
     verdictSuspicious: 'అనుమానం',
     verdictSafe: 'సురక్షితం',
-    verdictFraud: 'మోసం',
     headlineScam: 'ఇది మోసం అయ్యే అవకాశం ఉంది — చాలా జాగ్రత్తగా ఉండండి.',
     headlineSuspicious: 'అనుమానాస్పదంగా ఉంది — చర్య తీసుకునే ముందు ధృవీకరించండి.',
-    headlineSafe: 'సురక్షితంగా కనిపిస్తోంది — ఎటువంటి ప్రమాదం లేదు.',
+    headlineSafe:
+      'స్పష్టమైన మోసం సంకేతాలు కనిపించలేదు. డబ్బు లేదా OTP అడిగితే, ఆగి మీ బ్యాంక్ లేదా కుటుంబ సభ్యులతో తనిఖీ చేయండి.',
+    offlineRulesNotice: 'ఆఫ్‌లైన్ తనిఖీ: AI సేవ అందుబాటులో లేదు. నియమాల ఆధారిత ఈ ఫలితాన్ని జాగ్రత్తగా పరిగణించండి.',
     confidence: 'విశ్వాసం',
     reasoningLabel: 'మేము ఎందుకు అలా అనుకుంటున్నాము',
     redFlagsLabel: 'మేము గుర్తించిన హెచ్చరికలు',
     adviceLabel: 'తర్వాత ఏమి చేయాలి',
     reasonButton: 'కారణం',
-    hideReasonButton: 'కారణం దాల్చండి',
+    hideReasonButton: 'కారణాన్ని దాచండి',
     listen: 'వినండి',
     pause: 'విరామం',
     resume: 'కొనసాగించండి',
@@ -193,8 +207,7 @@ const INPUT_SURFACE = {
 
 const pageStyles = `${PAGE_STYLES}\n  .msg-input::placeholder { color: ${INPUT_SURFACE.placeholder}; }`
 
-export default function App() {
-  const [lang, setLang] = useState('en')
+export default function App({ lang }) {
   const t = COPY[lang]
 
   const [message, setMessage] = useState('')
@@ -226,6 +239,8 @@ export default function App() {
   const pauseRequestedRef = useRef(false) // .stop() was a user pause, not a session end
   const fileInputRef = useRef(null)
   const analyzedTextRef = useRef('')
+  const dangerousFileRef = useRef('')
+  const pendingLangReanalysisRef = useRef(false)
 
   // ---- single source of truth for language ---------------------------------
   // `lang` state drives BOTH the /analyze request language (via langRef)
@@ -245,8 +260,14 @@ export default function App() {
   useEffect(() => {
     const changed = prevLangRef.current !== lang
     prevLangRef.current = lang
-    if (changed && result && analyzedTextRef.current.trim()) {
-      runAnalysis(analyzedTextRef.current)
+    if (changed && dangerousFileRef.current && result) {
+      setResult(buildDangerousFileVerdict(lang, dangerousFileRef.current))
+    } else if (changed && analyzedTextRef.current.trim()) {
+      if (loading) {
+        pendingLangReanalysisRef.current = true
+      } else if (result) {
+        runAnalysis(analyzedTextRef.current)
+      }
     }
     // runAnalysis is intentionally NOT in deps: it reads langRef at call
     // time, and it is recreated every render, which would make this effect
@@ -340,23 +361,43 @@ export default function App() {
       setJustOcred(false)
       setShowReason(false)
       analyzedTextRef.current = text
+      dangerousFileRef.current = ''
+      pendingLangReanalysisRef.current = false
+      const requestLanguage = langRef.current
       try {
         const res = await fetch(`${API_BASE}/analyze`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ message: text, language: langRef.current }),
+          body: JSON.stringify({ message: text, language: requestLanguage }),
         })
         if (!res.ok) throw new Error(String(res.status))
+        const analysis = await res.json()
+        if (analyzedTextRef.current !== text) return
+        if (requestLanguage !== langRef.current) {
+          pendingLangReanalysisRef.current = true
+          return
+        }
         clearAudio() // new verdict → old audio must not carry over
-        setResult(await res.json())
+        setResult(analysis)
       } catch {
-        setResultError(t.resultError)
+        if (
+          analyzedTextRef.current === text &&
+          requestLanguage === langRef.current
+        ) {
+          setResultError(t.resultError)
+        }
       } finally {
         setLoading(false)
       }
     },
     [message, loading, t, clearAudio]
   )
+
+  useEffect(() => {
+    if (loading || !pendingLangReanalysisRef.current) return
+    pendingLangReanalysisRef.current = false
+    if (analyzedTextRef.current.trim()) runAnalysis(analyzedTextRef.current)
+  }, [loading, runAnalysis])
 
   // ---- voice input (3-state recorder: idle -> recording -> paused) ----------
   // One recognition instance per segment. Pause calls .stop() and keeps the
@@ -370,9 +411,20 @@ export default function App() {
         setMicNote(t.micUnsupported)
         return
       }
-      if (fresh) stagedRef.current = ''
+      if (fresh) {
+        stagedRef.current = ''
+        analyzedTextRef.current = ''
+        dangerousFileRef.current = ''
+        pendingLangReanalysisRef.current = false
+        setResult(null)
+        setResultError('')
+        setFlagged(false)
+        setFlagNote('')
+        clearAudio()
+      }
       pauseRequestedRef.current = false // a new session owns the controls from here on
       const rec = new SR()
+      let recognitionErrorMessage = ''
       rec.lang = lang === 'te' ? 'te-IN' : 'en-IN'
       rec.continuous = false
       rec.interimResults = false
@@ -384,7 +436,8 @@ export default function App() {
       }
       rec.onerror = (event) => {
         if (event?.error === 'aborted') return // caused by our own stop() — not a failure
-        setMicNote(t.micUnsupported)
+        recognitionErrorMessage = speechRecognitionErrorMessage(event?.error, t)
+        setMicNote(recognitionErrorMessage)
       }
       rec.onend = () => {
         // Ignore endings from superseded instances: if the user already
@@ -397,21 +450,27 @@ export default function App() {
         } else {
           setRecorderState('idle')
         }
-        setMicNote('')
+        setMicNote(recognitionErrorMessage)
       }
       recognitionRef.current = rec
       setMicNote('')
       setRecorderState('recording')
       try {
         rec.start()
-      } catch {
-        // e.g. permission denied — don't leave the UI stuck in "recording"
+      } catch (error) {
+        // Keep recorder controls usable when start() fails synchronously.
         recognitionRef.current = null
         setRecorderState('idle')
-        setMicNote(t.micUnsupported)
+        const code =
+          error?.name === 'NotAllowedError'
+            ? 'not-allowed'
+            : error?.name === 'NotSupportedError'
+              ? 'unsupported'
+              : 'error'
+        setMicNote(speechRecognitionErrorMessage(code, t))
       }
     },
-    [lang, t]
+    [lang, t, clearAudio]
   )
 
   const startListening = useCallback(() => beginRecognition(true), [beginRecognition])
@@ -467,42 +526,6 @@ export default function App() {
     const totalTokens = text.trim().split(/\s+/).length
     const wordRatio = totalTokens > 0 ? words.length / totalTokens : 0
     return readableRatio < 0.7 || wordRatio < 0.4
-  }
-
-  // ---- UI noise stripping (Continuation 16) — general-purpose, not app-specific
-  // Strips common non-message boilerplate (Truecaller banners, WhatsApp encrypted
-  // notices, timestamps, status bar) after OCR; conservative to avoid stripping
-  // real scam content (amounts, links, "before 9PM").
-  const UI_NOISE_PATTERNS = [
-    // Truecaller / caller-ID app chrome
-    /you reported this sender as fraud[.\s\S]*?outside the app\.?/gi,
-    /is 100% secure\.?\s*truecaller never uses this information\.?/gi,
-    /everything is processed and stored on your phone\.?/gi,
-    /this contact is blocked[.\s\S]*?communicate with them again\.?/gi,
-    /unblock/gi,
-    // WhatsApp chrome
-    /messages and calls are end-to-end encrypted[.\s\S]*?(read them|share them)\.?/gi,
-    /tap to (learn more|call|video call)/gi,
-    /\b(delivered|read|online|typing\.\.\.)\b/gi,
-    /last seen [^\n]*/gi,
-    // Generic messaging UI chrome
-    /\btoday\b/gi,
-    /\byesterday\b/gi,
-    /\bsms\s*[•·]\s*\d{1,2}:\d{2}\s*(am|pm)?/gi,
-    /\b\d{1,2}:\d{2}\s*(am|pm)?\b/gi, // bare timestamps, only after more specific patterns above
-    // Status bar noise
-    /\b(volte|lte|4g|5g|wifi)\b/gi,
-    // Transaction card label only (amounts are real content)
-    /^\s*transaction\s*$/gim,
-  ]
-
-  const stripUiNoise = (text) => {
-    let cleaned = text
-    for (const pattern of UI_NOISE_PATTERNS) {
-      cleaned = cleaned.replace(pattern, ' ')
-    }
-    cleaned = cleaned.replace(/[ \t]+/g, ' ').replace(/\n\s*\n+/g, '\n').trim()
-    return cleaned
   }
 
   // Continuation 15: contrast-boost preprocessing for low-contrast light-gray bubbles
@@ -582,22 +605,12 @@ export default function App() {
   const extractViaVision = useCallback(async (file) => {
     const form = new FormData()
     form.append('file', file)
-    console.log('[LAYER3-DIAG] Calling /extract-message-from-image for file:', file.name, 'size:', file.size)
     const res = await fetch(`${API_BASE}/extract-message-from-image`, {
       method: 'POST',
       body: form,
     })
-    console.log('[LAYER3-DIAG] /extract-message-from-image HTTP status:', res.status)
-    if (!res.ok) {
-      const errText = await res.text()
-      console.error('[LAYER3-DIAG] VISION FAILED — server returned non-OK:', res.status, errText)
-      throw new Error(String(res.status))
-    }
+    if (!res.ok) throw new Error(String(res.status))
     const json = await res.json()
-    // *** IMPOSSIBLE-TO-MISS DIAGNOSTIC LOG — LAYER 3 ***
-    console.log('VISION RESPONSE:', json)
-    console.log('[LAYER3-DIAG] Extracted text length:', (json.text || '').trim().length, 'chars')
-    console.log('[LAYER3-DIAG] Extracted text preview:', (json.text || '').trim().slice(0, 200))
     return (json.text || '').trim()
   }, [])
 
@@ -614,7 +627,15 @@ export default function App() {
     // dangerousFileCheck.js so it cannot be silently lost during full rewrites.
     // -------------------------------------------------------------------------
     if (file && checkDangerousFile(file.name)) {
-      setResult(buildDangerousFileVerdict(lang))
+      analyzedTextRef.current = file.name
+      dangerousFileRef.current = file.name
+      pendingLangReanalysisRef.current = false
+      setMessage('')
+      setResultError('')
+      setFlagNote('')
+      setFlagged(false)
+      clearAudio()
+      setResult(buildDangerousFileVerdict(lang, file.name))
       setOcrLoading(false)
       setOcrNote('')
       setJustOcred(false)
@@ -622,6 +643,14 @@ export default function App() {
       return // STOP — do not proceed to OCR, vision API, or /analyze
     }
 
+    analyzedTextRef.current = ''
+    dangerousFileRef.current = ''
+    pendingLangReanalysisRef.current = false
+    setResult(null)
+    setResultError('')
+    setFlagNote('')
+    setFlagged(false)
+    clearAudio()
     if (!file || !file.type.startsWith('image/')) {
       setOcrNote(t.ocrBadFile)
       return
@@ -705,48 +734,25 @@ export default function App() {
           return t
         }
 
-        const logDiagnostic = (data, label) => {
-          try {
-            if (data.words && data.words.length) {
-              const words = data.words.map((w) => ({
-                text: w.text,
-                confidence: Math.round(w.confidence ?? 0),
-              }))
-              console.log(`[OCR ${label}] words:`, words)
-              const hasSms = words.some((w) => /credited|withdraw|9pm|bit\.ly|greatdeal/i.test(w.text))
-              console.log(`[OCR ${label}] contains SMS tokens?`, hasSms)
-            } else {
-              console.log(`[OCR ${label}] no words, text length`, (data.text || '').length)
-            }
-          } catch {
-            // diagnostic must never break OCR
-          }
-        }
-
         let sourceBlob = file
         let preprocessedBlob = null
         try {
           preprocessedBlob = await preprocessImageToBlob(file)
           sourceBlob = preprocessedBlob
-        } catch (e) {
-          console.warn('[OCR] preprocess failed, falling back to original', e)
+        } catch {
           sourceBlob = file
         }
 
-        let { data } = await worker.recognize(sourceBlob)
-        logDiagnostic(data, 'preprocessed')
+        const { data } = await worker.recognize(sourceBlob)
         let text = reconstruct(data)
 
         // Fallback: preprocessed can hurt already good contrast images — retry original if too short
         if (!text || text.trim().length < 15) {
-          console.log('[OCR] preprocessed text too short, retrying original', text?.length)
           try {
             const fallback = await worker.recognize(file)
-            logDiagnostic(fallback.data, 'original-fallback')
             const fallbackText = reconstruct(fallback.data)
             if (fallbackText && fallbackText.trim().length > (text?.trim().length || 0)) {
               text = fallbackText
-              data = fallback.data
             }
           } catch {
             // keep original text
@@ -858,7 +864,7 @@ export default function App() {
 
   // ---- community flagging ----------------------------------------------------
   const flagIt = async () => {
-    if (flagged || !result) return
+    if (flagged || !result || !analyzedTextRef.current.trim()) return
     setFlagNote('')
     try {
       const res = await fetch(`${API_BASE}/reports`, {
@@ -882,24 +888,15 @@ export default function App() {
 
   // ---- derived -----------------------------------------------------------------
   const vs = result ? VERDICT_STYLE[result.verdict] : null
-  // Two-outcome display mapping (display-only): safe -> SAFE (green),
-  // suspicious AND scam -> FRAUD (red). The backend verdict, the confidence
-  // badge, and the reasoning/red-flags/advice below keep the full 3-value
-  // nuance — only this big final-outcome label is binarized.
   const displayVerdict = result
-    ? result.verdict === 'safe'
-      ? t.verdictSafe
-      : t.verdictFraud
+    ? result.verdict === 'scam'
+      ? t.verdictScam
+      : result.verdict === 'suspicious'
+        ? t.verdictSuspicious
+        : t.verdictSafe
     : ''
-  const displayVerdictColor = result && result.verdict !== 'safe' ? COLORS.danger : COLORS.safe
-  // The circular badge is binarized too — no number, just the color-coded
-  // status: safe -> green, suspicious AND scam -> red. Reuses the existing
-  // VERDICT_STYLE entries so colors/rings stay consistent with the tokens.
-  const badgeDisplay = result
-    ? result.verdict === 'safe'
-      ? VERDICT_STYLE.safe
-      : VERDICT_STYLE.scam
-    : null
+  const displayVerdictColor = vs?.color
+  const badgeDisplay = vs
   const statusColor = status === 'online' ? COLORS.safe : status === 'offline' ? COLORS.danger : COLORS.caution
 
   const cardStyle = {
@@ -961,37 +958,6 @@ export default function App() {
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          <div
-            style={{
-              display: 'flex',
-              gap: 6,
-              background: COLORS.bgPanel,
-              border: `1px solid ${COLORS.hairline}`,
-              borderRadius: 999,
-              padding: 4,
-            }}
-          >
-            {(['en', 'te']).map((code) => (
-              <button
-                key={code}
-                onClick={() => setLang(code)}
-                className={`toggle-btn${lang === code ? ' active' : ''}`}
-                style={{
-                  border: `1px solid ${COLORS.hairline}`,
-                  background: 'transparent',
-                  color: COLORS.text,
-                  fontFamily: FONT.sans,
-                  fontWeight: 600,
-                  fontSize: 15,
-                  borderRadius: 999,
-                  padding: '8px 16px',
-                  cursor: 'pointer',
-                }}
-              >
-                {code === 'en' ? t.langEn : t.langTe}
-              </button>
-            ))}
-          </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }} title={status === 'online' ? t.statusOnline : t.statusOffline}>
             <span
               style={{
@@ -1024,7 +990,7 @@ export default function App() {
           <input
             ref={fileInputRef}
             type="file"
-            accept="image/*,.apk,.exe,.msi,.bat,.sh,.jar,.apks"
+            accept={`image/*,${DANGEROUS_EXTENSIONS.join(',')}`}
             onChange={(e) => e.target.files[0] && handleImageFile(e.target.files[0])}
             style={{ display: 'none' }}
           />
@@ -1033,6 +999,14 @@ export default function App() {
             onChange={(e) => {
               setMessage(e.target.value)
               setJustOcred(false)
+              analyzedTextRef.current = ''
+              dangerousFileRef.current = ''
+              pendingLangReanalysisRef.current = false
+              setResult(null)
+              setResultError('')
+              setFlagged(false)
+              setFlagNote('')
+              clearAudio()
             }}
             placeholder={t.inputPlaceholder}
             rows={5}
@@ -1176,6 +1150,11 @@ export default function App() {
                 >
                   {displayVerdict}
                 </p>
+                {result.source === 'offline_rules' && (
+                  <p style={{ margin: '6px 0 0', fontSize: 14, lineHeight: 1.5, color: COLORS.textMuted }}>
+                    {t.offlineRulesNotice}
+                  </p>
+                )}
                 <h2
                   style={{
                     margin: '6px 0 10px',
@@ -1260,7 +1239,6 @@ export default function App() {
             <div style={{ display: 'flex', gap: 12, marginTop: 24, flexWrap: 'wrap' }}>
               <button
                 onClick={toggleAudio}
-                className="btn-secondary"
                 style={{
                   background: 'transparent',
                   border: `1.5px solid ${vs.color}`,
@@ -1283,7 +1261,6 @@ export default function App() {
                 <button
                   onClick={flagIt}
                   disabled={flagged}
-                  className="btn-secondary"
                   style={{
                     background: flagged ? 'transparent' : vs.color,
                     border: `1.5px solid ${vs.color}`,
