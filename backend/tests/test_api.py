@@ -1,4 +1,6 @@
 import base64
+import sys
+from types import SimpleNamespace
 
 
 def test_health(client):
@@ -40,6 +42,31 @@ def test_speak_returns_audio(client, mock_gtts):
     assert response.status_code == 200
     assert response.headers["content-type"] == "audio/mpeg"
     assert response.content == b"mock-mp3"
+
+
+def test_speak_splits_long_text_without_truncating(client, monkeypatch):
+    spoken_chunks = []
+
+    class FakeTTS:
+        def __init__(self, text, lang):
+            spoken_chunks.append(text)
+
+        def write_to_fp(self, buffer):
+            buffer.write(spoken_chunks[-1].encode())
+
+    monkeypatch.setitem(sys.modules, "gtts", SimpleNamespace(gTTS=FakeTTS))
+    message = " ".join(f"Advice{index}" for index in range(120))
+
+    response = client.post(
+        "/speak",
+        json={"message": message, "language": "en"},
+    )
+
+    assert response.status_code == 200
+    assert len(spoken_chunks) > 1
+    assert max(map(len, spoken_chunks)) <= 500
+    assert "".join(spoken_chunks) == message
+    assert response.content == message.encode()
 
 
 def test_report_create_list_and_summary(client):

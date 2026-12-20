@@ -8,6 +8,7 @@ import {
 } from './dangerousFileCheck.js'
 import { speechRecognitionErrorMessage } from './speechRecognitionErrors.js'
 import { stripUiNoise } from './stripUiNoise.js'
+import { buildSpokenExplanation, splitSpeechText } from './audioText.js'
 
 // ---------------------------------------------------------------------------
 // Backend base URL. In dev, the Vite proxy forwards /api/* -> http://127.0.0.1:8000
@@ -40,6 +41,7 @@ const COPY = {
     statusOffline: 'backend offline',
     inputPlaceholder:
       'Paste or type a suspicious SMS, WhatsApp message, email, or what someone said to you on a call…',
+    inputLabel: 'Message to check',
     analyze: 'Check this message',
     analyzing: 'Checking…',
     mic: 'Speak the message',
@@ -84,6 +86,9 @@ const COPY = {
     flag: 'Flag this — someone tried this on me too',
     flagged: 'Flagged — thank you for helping others.',
     flagError: 'Could not flag this message. Please try again.',
+    reportHelp: 'If you sent money or shared a code, contact India’s cybercrime helpline immediately.',
+    call1930: 'Call 1930',
+    reportOnline: 'Report at cybercrime.gov.in',
     communityTitle: 'Recently reported in the community',
     communityEmpty: 'No reports yet — be the first to flag a scam.',
     trendsTitle: 'Community trends this week',
@@ -117,6 +122,7 @@ const COPY = {
     statusOffline: 'సర్వర్ ఆఫ్‌లైన్',
     inputPlaceholder:
       'అనుమానాస్పద SMS, WhatsApp సందేశం, ఈమెయిల్ లేదా కాల్ లో ఎవరో మీతో చెప్పినది ఇక్కడ అతికించండి లేదా టైప్ చేయండి…',
+    inputLabel: 'తనిఖీ చేయాల్సిన సందేశం',
     analyze: 'ఈ సందేశం తనిఖీ చేయండి',
     analyzing: 'తనిఖీ చేస్తున్నాం…',
     mic: 'సందేశం మాట్లాడండి',
@@ -161,6 +167,9 @@ verdictScam: 'మోసం',
     flag: 'దీన్ని నివేదించండి — నాకూ ఇలాంటిదే వచ్చింది',
     flagged: 'నివేదించారు — ఇతరులకు సహాయం చేసినందుకు ధన్యవాదాలు.',
     flagError: 'ఈ సందేశాన్ని నివేదించలేకపోయాం. మళ్ళీ ప్రయత్నించండి.',
+    reportHelp: 'డబ్బు పంపినా లేదా కోడ్ పంచుకున్నా, వెంటనే భారత సైబర్ క్రైమ్ హెల్ప్‌లైన్‌ను సంప్రదించండి.',
+    call1930: '1930కు కాల్ చేయండి',
+    reportOnline: 'cybercrime.gov.inలో నివేదించండి',
     communityTitle: 'కమ్యూనిటీలో ఇటీవల నివేదించినవి',
     communityEmpty: 'ఇంకా నివేదికలు లేవు — మోసాన్ని నివేదించే మొదటి వ్యక్తి అవ్వండి.',
     trendsTitle: 'ఈ వారం కమ్యూనిటీ పోకడలు',
@@ -341,10 +350,20 @@ export default function App({ lang }) {
     )
     if (!matching) return false
     synth.cancel()
-    const utterance = new SpeechSynthesisUtterance(text)
-    utterance.lang = langRef.current === 'te' ? 'te-IN' : 'en-IN'
-    if (matching) utterance.voice = matching
-    synth.speak(utterance)
+    const chunks = splitSpeechText(text, 180)
+    let chunkIndex = 0
+    const speakNextChunk = () => {
+      if (chunkIndex >= chunks.length) return
+      const utterance = new SpeechSynthesisUtterance(chunks[chunkIndex])
+      utterance.lang = langRef.current === 'te' ? 'te-IN' : 'en-IN'
+      utterance.voice = matching
+      utterance.onend = () => {
+        chunkIndex += 1
+        speakNextChunk()
+      }
+      synth.speak(utterance)
+    }
+    speakNextChunk()
     return true
   }, [])
 
@@ -803,21 +822,20 @@ export default function App({ lang }) {
   // A /speak failure (e.g. no internet on the backend) must never dead-end;
   // the click handler keeps working and the rest of the UI is unaffected.
 
-  // The spoken text is built EXCLUSIVELY from the verdict result — reasoning,
-  // then every red flag, then every advice item — so the result-card
+  // The spoken text is built EXCLUSIVELY from the verdict result — verdict,
+  // first two advice items, reasoning, remaining red flags and advice — so the result-card
   // "Listen" button reads back the explanation, never the raw input message.
   // This function must never reference the `message` state (that stays the
   // job of the separate input-area voice buttons).
-  const buildSpokenExplanation = useCallback((verdictResult) => {
-    if (!verdictResult) return ''
-    return [
-      verdictResult.reasoning,
-      ...(verdictResult.red_flags || []),
-      ...(verdictResult.advice || []),
-    ]
-      .filter(Boolean)
-      .join('. ')
-  }, [])
+  const buildExplanation = useCallback(
+    (verdictResult) =>
+      buildSpokenExplanation(verdictResult, {
+        scam: t.verdictScam,
+        suspicious: t.verdictSuspicious,
+        safe: t.verdictSafe,
+      }),
+    [t]
+  )
 
   const playAudio = useCallback(async () => {
     setListenNote('')
@@ -826,7 +844,7 @@ export default function App({ lang }) {
       setAudioState('playing')
       return
     }
-    const spokenText = buildSpokenExplanation(result)
+    const spokenText = buildExplanation(result)
     if (!spokenText) return // no result to read (button only renders with one)
     try {
       const res = await fetch(`${API_BASE}/speak`, {
@@ -848,7 +866,7 @@ export default function App({ lang }) {
         setListenNote(t.audioUnavailable)
       }
     }
-  }, [buildSpokenExplanation, clearAudio, result, speakWithBrowserFallback, t])
+  }, [buildExplanation, clearAudio, result, speakWithBrowserFallback, t])
 
   const toggleAudio = () => {
     if (audioState === 'playing') {
@@ -913,7 +931,7 @@ export default function App({ lang }) {
     color: COLORS.text,
     borderRadius: 12,
     padding: '16px 20px',
-    fontSize: 15,
+    fontSize: 16,
     fontWeight: 600,
     cursor: 'pointer',
   }
@@ -969,7 +987,7 @@ export default function App({ lang }) {
                 boxShadow: `0 0 8px ${statusColor}`,
               }}
             />
-            <span style={{ fontFamily: FONT.mono, fontSize: 11, color: COLORS.textMuted }}>
+            <span style={{ fontFamily: FONT.mono, fontSize: 14, color: COLORS.textMuted }}>
               {status === 'online' ? t.statusOnline : status === 'offline' ? t.statusOffline : t.statusChecking}
             </span>
           </div>
@@ -991,11 +1009,13 @@ export default function App({ lang }) {
             ref={fileInputRef}
             type="file"
             accept={`image/*,${DANGEROUS_EXTENSIONS.join(',')}`}
+            aria-label={t.uploadScreenshot}
             onChange={(e) => e.target.files[0] && handleImageFile(e.target.files[0])}
             style={{ display: 'none' }}
           />
           <textarea
             value={message}
+            aria-label={t.inputLabel}
             onChange={(e) => {
               setMessage(e.target.value)
               setJustOcred(false)
@@ -1022,7 +1042,6 @@ export default function App({ lang }) {
               fontSize: 18,
               lineHeight: 1.5,
               padding: 16,
-              outline: 'none',
             }}
           />
 
@@ -1082,7 +1101,7 @@ export default function App({ lang }) {
               {loading ? t.analyzing : t.analyze}
             </button>
           </div>
-          <p style={{ color: COLORS.textMuted, fontSize: 12.5, margin: '10px 0 0', lineHeight: 1.4 }}>
+          <p style={{ color: COLORS.textMuted, fontSize: 14, margin: '10px 0 0', lineHeight: 1.4 }}>
             {t.cropTip}
           </p>
           {recorderState === 'recording' && (
@@ -1109,7 +1128,7 @@ export default function App({ lang }) {
         )}
 
         {result && vs && (
-          <section style={{ ...cardStyle, borderColor: vs.color }}>
+          <section aria-live="polite" aria-atomic="false" style={{ ...cardStyle, borderColor: vs.color }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 24, flexWrap: 'wrap' }}>
               {/* lantern badge — color-coded status only, no numeric confidence.
                   (Confidence still comes back in the API payload; we just don't
@@ -1143,7 +1162,7 @@ export default function App({ lang }) {
                   style={{
                     margin: 0,
                     fontFamily: FONT.mono,
-                    fontSize: 13,
+                    fontSize: 14,
                     letterSpacing: 2,
                     color: displayVerdictColor,
                   }}
@@ -1179,7 +1198,7 @@ export default function App({ lang }) {
                       color: vs.color,
                       borderRadius: 12,
                       padding: '10px 18px',
-                      fontSize: 15,
+                      fontSize: 16,
                       fontWeight: 600,
                       cursor: 'pointer',
                       fontFamily: FONT.sans,
@@ -1194,7 +1213,7 @@ export default function App({ lang }) {
                     </p>
                     {result.red_flags.length > 0 && (
                       <div style={{ marginTop: 22 }}>
-                        <h3 style={{ fontFamily: FONT.mono, fontSize: 13, letterSpacing: 1, color: vs.color, margin: '0 0 10px' }}>
+                        <h3 style={{ fontFamily: FONT.mono, fontSize: 14, letterSpacing: 1, color: vs.color, margin: '0 0 10px' }}>
                           {t.redFlagsLabel}
                         </h3>
                         <ul style={{ margin: 0, paddingLeft: 20, color: COLORS.text, fontSize: 16, lineHeight: 1.7 }}>
@@ -1205,7 +1224,7 @@ export default function App({ lang }) {
                       </div>
                     )}
                     <div style={{ marginTop: 18 }}>
-                      <h3 style={{ fontFamily: FONT.mono, fontSize: 13, letterSpacing: 1, color: COLORS.textMuted, margin: '0 0 10px' }}>
+                      <h3 style={{ fontFamily: FONT.mono, fontSize: 14, letterSpacing: 1, color: COLORS.textMuted, margin: '0 0 10px' }}>
                         {t.adviceLabel}
                       </h3>
                       <ul style={{ margin: 0, paddingLeft: 20, color: COLORS.text, fontSize: 16, lineHeight: 1.7 }}>
@@ -1222,7 +1241,7 @@ export default function App({ lang }) {
                         color: vs.color,
                         borderRadius: 12,
                         padding: '10px 18px',
-                        fontSize: 15,
+                        fontSize: 16,
                         fontWeight: 600,
                         cursor: 'pointer',
                         fontFamily: FONT.sans,
@@ -1245,7 +1264,7 @@ export default function App({ lang }) {
                   color: vs.color,
                   borderRadius: 12,
                   padding: '14px 20px',
-                  fontSize: 15,
+                  fontSize: 16,
                   fontWeight: 600,
                   cursor: 'pointer',
                 }}
@@ -1264,10 +1283,10 @@ export default function App({ lang }) {
                   style={{
                     background: flagged ? 'transparent' : vs.color,
                     border: `1.5px solid ${vs.color}`,
-                    color: flagged ? vs.color : COLORS.text,
+                    color: flagged ? vs.color : '#ffffff',
                     borderRadius: 12,
                     padding: '14px 20px',
-                    fontSize: 15,
+                    fontSize: 16,
                     fontWeight: 600,
                     cursor: flagged ? 'not-allowed' : 'pointer',
                   }}
@@ -1276,6 +1295,54 @@ export default function App({ lang }) {
                 </button>
               )}
             </div>
+            {result.verdict !== 'safe' && (
+              <div
+                style={{
+                  marginTop: 18,
+                  padding: 18,
+                  border: `2px solid ${COLORS.danger}`,
+                  borderRadius: 14,
+                  background: COLORS.dangerSoft,
+                }}
+              >
+                <p style={{ margin: '0 0 12px', color: COLORS.text, fontSize: 16, fontWeight: 600 }}>
+                  {t.reportHelp}
+                </p>
+                <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
+                  <a
+                    href="tel:1930"
+                    style={{
+                      display: 'inline-block',
+                      background: COLORS.danger,
+                      color: '#ffffff',
+                      borderRadius: 10,
+                      padding: '12px 18px',
+                      fontSize: 16,
+                      fontWeight: 700,
+                      textDecoration: 'none',
+                    }}
+                  >
+                    {t.call1930}
+                  </a>
+                  <a
+                    href="https://cybercrime.gov.in"
+                    target="_blank"
+                    rel="noreferrer"
+                    style={{
+                      display: 'inline-block',
+                      color: COLORS.danger,
+                      border: `2px solid ${COLORS.danger}`,
+                      borderRadius: 10,
+                      padding: '10px 16px',
+                      fontSize: 16,
+                      fontWeight: 700,
+                    }}
+                  >
+                    {t.reportOnline}
+                  </a>
+                </div>
+              </div>
+            )}
             {flagNote && !flagged && (
               <p style={{ color: COLORS.danger, fontSize: 14, margin: '12px 0 0' }}>{flagNote}</p>
             )}
@@ -1292,7 +1359,7 @@ export default function App({ lang }) {
           </h2>
           <div style={{ marginTop: 14, display: 'flex', flexDirection: 'column', gap: 10 }}>
             {reports.length === 0 ? (
-              <p style={{ margin: 0, color: COLORS.textMuted, fontSize: 15 }}>{t.communityEmpty}</p>
+              <p style={{ margin: 0, color: COLORS.textMuted, fontSize: 16 }}>{t.communityEmpty}</p>
             ) : (
               reports.map((r, i) => {
                 const rc = VERDICT_STYLE[r.verdict] || VERDICT_STYLE.suspicious
@@ -1318,13 +1385,13 @@ export default function App({ lang }) {
                         flexShrink: 0,
                       }}
                     />
-                    <span style={{ flex: 1, fontSize: 14, color: COLORS.text, lineHeight: 1.5 }}>
+                    <span style={{ flex: 1, fontSize: 16, color: COLORS.text, lineHeight: 1.5 }}>
                       {r.snippet}
                     </span>
                     <span
                       style={{
                         fontFamily: FONT.mono,
-                        fontSize: 11,
+                        fontSize: 14,
                         letterSpacing: 1,
                         color: rc.color,
                         flexShrink: 0,
@@ -1346,7 +1413,7 @@ export default function App({ lang }) {
           </h2>
           <div style={{ marginTop: 14, display: 'flex', flexDirection: 'column', gap: 12 }}>
             {summary.total === 0 ? (
-              <p style={{ margin: 0, color: COLORS.textMuted, fontSize: 15 }}>{t.trendsEmpty}</p>
+              <p style={{ margin: 0, color: COLORS.textMuted, fontSize: 16 }}>{t.trendsEmpty}</p>
             ) : (
               summary.categories.map((cat) => {
                 const label = t.categoryNames[cat.category] || cat.category
@@ -1390,7 +1457,7 @@ export default function App({ lang }) {
                         width: 40,
                         flexShrink: 0,
                         fontFamily: FONT.mono,
-                        fontSize: 13,
+                        fontSize: 14,
                         color: COLORS.lanternDark,
                       }}
                     >

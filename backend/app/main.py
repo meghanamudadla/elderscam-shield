@@ -167,6 +167,20 @@ class SpeakRequest(BaseModel):
     )
 
 
+def _split_speech_text(text: str, max_length: int = 500) -> list[str]:
+    chunks = []
+    start = 0
+    while start < len(text):
+        end = min(start + max_length, len(text))
+        if end < len(text):
+            last_space = text.rfind(" ", start, end)
+            if last_space >= start:
+                end = last_space + 1
+        chunks.append(text[start:end])
+        start = end
+    return chunks
+
+
 @app.post("/speak")
 def speak(req: SpeakRequest) -> Response:
     """Text-to-speech via gTTS (a Google-hosted endpoint).
@@ -183,9 +197,9 @@ def speak(req: SpeakRequest) -> Response:
     try:
         from gtts import gTTS  # imported lazily so the server boots without it
 
-        tts = gTTS(text=text[:500], lang=req.language or "en")
         buf = io.BytesIO()
-        tts.write_to_fp(buf)
+        for chunk in _split_speech_text(text):
+            gTTS(text=chunk, lang=req.language).write_to_fp(buf)
         return Response(content=buf.getvalue(), media_type="audio/mpeg")
     except Exception as exc:
         logger.warning("TTS failed (%s).", type(exc).__name__)

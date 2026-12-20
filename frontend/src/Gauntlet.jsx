@@ -357,7 +357,7 @@ export default function Gauntlet({ lang }) {
 
       {/* round card */}
       <section style={cardStyle}>
-        <p style={{ margin: 0, fontFamily: FONT.mono, fontSize: 12, letterSpacing: 1, color: COLORS.textMuted }}>
+        <p style={{ margin: 0, fontFamily: FONT.mono, fontSize: 14, letterSpacing: 1, color: COLORS.textMuted }}>
           {t.round} {round + 1} {t.of} {total}
         </p>
 
@@ -370,7 +370,7 @@ export default function Gauntlet({ lang }) {
             padding: 18,
             fontSize: 19,
             lineHeight: 1.6,
-            color: COLORS.text,
+            color: '#ffffff',
           }}
         >
           {item.text[lang]}
@@ -389,14 +389,13 @@ export default function Gauntlet({ lang }) {
                 flex: 1,
                 minWidth: 140,
                 background: VERDICT_COLOR[value],
-                color: COLORS.text,
+                color: '#ffffff',
                 border: 'none',
                 borderRadius: 12,
                 padding: '16px 20px',
                 fontSize: 17,
                 fontWeight: 700,
                 cursor: answered || checking ? 'not-allowed' : 'pointer',
-                opacity: answered && guess !== value ? 0.35 : 1,
               }}
             >
               {checking && guess === value ? t.analyzing : t[`guess${value[0].toUpperCase()}${value.slice(1)}`]}
@@ -410,7 +409,7 @@ export default function Gauntlet({ lang }) {
               style={{
                 margin: 0,
                 fontFamily: FONT.mono,
-                fontSize: 15,
+                fontSize: 16,
                 letterSpacing: 1,
                 color: guessColor,
               }}
@@ -420,12 +419,12 @@ export default function Gauntlet({ lang }) {
             </p>
 
             {analyzeError ? (
-              <p style={{ margin: '14px 0 0', color: COLORS.danger, fontSize: 15 }}>
+              <p style={{ margin: '14px 0 0', color: COLORS.danger, fontSize: 16 }}>
                 {t.analyzeError}
               </p>
             ) : analysis && analysis.verdict === item.expectedVerdict ? (
               <div style={{ marginTop: 14, background: COLORS.bgPanelRaised, border: `1px solid ${COLORS.hairline}`, borderRadius: 14, padding: 16 }}>
-                <p style={{ margin: 0, fontFamily: FONT.mono, fontSize: 12, letterSpacing: 1, color: COLORS.textMuted }}>
+                <p style={{ margin: 0, fontFamily: FONT.mono, fontSize: 14, letterSpacing: 1, color: COLORS.textMuted }}>
                   {t.whatShieldSays} — {t[VERDICT_LABEL_KEY[analysis.verdict]]} ({analysis.confidence}%)
                 </p>
                 <p style={{ margin: '12px 0 0', fontSize: 16, lineHeight: 1.6, color: COLORS.text }}>
@@ -433,10 +432,10 @@ export default function Gauntlet({ lang }) {
                 </p>
                 {analysis.red_flags.length > 0 && (
                   <div style={{ marginTop: 14 }}>
-                    <p style={{ margin: 0, fontFamily: FONT.mono, fontSize: 12, letterSpacing: 1, color: COLORS.danger }}>
+                    <p style={{ margin: 0, fontFamily: FONT.mono, fontSize: 14, letterSpacing: 1, color: COLORS.danger }}>
                       {t.redFlagsLabel}
                     </p>
-                    <ul style={{ margin: '8px 0 0', paddingLeft: 20, fontSize: 15, lineHeight: 1.7, color: COLORS.text }}>
+                    <ul style={{ margin: '8px 0 0', paddingLeft: 20, fontSize: 16, lineHeight: 1.7, color: COLORS.text }}>
                       {analysis.red_flags.map((flag, i) => (
                         <li key={i}>{flag}</li>
                       ))}
@@ -445,10 +444,10 @@ export default function Gauntlet({ lang }) {
                 )}
                 {analysis.advice.length > 0 && (
                   <div style={{ marginTop: 14 }}>
-                    <p style={{ margin: 0, fontFamily: FONT.mono, fontSize: 12, letterSpacing: 1, color: COLORS.textMuted }}>
+                    <p style={{ margin: 0, fontFamily: FONT.mono, fontSize: 14, letterSpacing: 1, color: COLORS.textMuted }}>
                       {t.adviceLabel}
                     </p>
-                    <ul style={{ margin: '8px 0 0', paddingLeft: 20, fontSize: 15, lineHeight: 1.7, color: COLORS.text }}>
+                    <ul style={{ margin: '8px 0 0', paddingLeft: 20, fontSize: 16, lineHeight: 1.7, color: COLORS.text }}>
                       {analysis.advice.map((adv, i) => (
                         <li key={i}>{adv}</li>
                       ))}

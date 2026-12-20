@@ -23,9 +23,11 @@ export default function Root() {
   return (
     <div>
       <style>{`
-        .root-tab:hover:not(.active) { border-color: ${COLORS.lantern}; color: ${COLORS.lantern}; }
+        .root-tab:hover:not(.active) { border-color: ${COLORS.lanternDark}; color: ${COLORS.lanternDark}; }
       `}</style>
       <div
+        role="group"
+        aria-label={lang === 'te' ? 'విభాగాలు' : 'Sections'}
         style={{
           position: 'sticky',
           top: 0,
@@ -62,6 +64,7 @@ export default function Root() {
               <button
                 key={key}
                 onClick={() => setTab(key)}
+                aria-pressed={tab === key}
                 className={`root-tab${tab === key ? ' active' : ''}`}
                 style={{
                   border: `1px solid ${tab === key ? COLORS.lantern : COLORS.hairline}`,
@@ -80,6 +83,8 @@ export default function Root() {
             ))}
           </div>
           <div
+            role="group"
+            aria-label={lang === 'te' ? 'భాష' : 'Language'}
             style={{
               display: 'flex',
               gap: 6,
@@ -94,6 +99,8 @@ export default function Root() {
               <button
                 key={code}
                 onClick={() => setLang(code)}
+                aria-label={code === 'en' ? 'English' : 'తెలుగు'}
+                aria-pressed={lang === code}
                 className={`root-tab${lang === code ? ' active' : ''}`}
                 style={{
                   border: `1px solid ${lang === code ? COLORS.lantern : COLORS.hairline}`,
@@ -101,7 +108,7 @@ export default function Root() {
                   color: COLORS.text,
                   fontFamily: FONT.sans,
                   fontWeight: 600,
-                  fontSize: 15,
+                  fontSize: 16,
                   borderRadius: 999,
                   padding: '8px 16px',
                   cursor: 'pointer',
