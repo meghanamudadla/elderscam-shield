@@ -16,6 +16,14 @@ for key in (
 ):
     os.environ[key] = ""
 
+for flag in (
+    "ENABLE_WEB_VERIFY",
+    "ENABLE_VISION",
+    "ENABLE_OCRSPACE",
+    "ENABLE_TTS",
+):
+    os.environ[flag] = "true"
+
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from app import main, translate

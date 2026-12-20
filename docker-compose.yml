@@ -4,15 +4,26 @@
 #   -> frontend on http://localhost:8080  (nginx + SPA + /api proxy)
 #   -> backend on the internal network only (not published)
 #
-# Set your Groq key before starting, e.g. in a .env file next to this file:
-#   GROQ_API_KEY=gsk_...
-# Without it, the backend falls back to the offline mock reasoner (demo mode).
+# Optional provider keys can be set in a .env file next to this file.
+# Without GROQ_API_KEY, verdicts use the offline rules.
 
 services:
   backend:
     build: ./backend
     environment:
       - GROQ_API_KEY=${GROQ_API_KEY:-}
+      - GEMINI_API_KEY=${GEMINI_API_KEY:-}
+      - OCRSPACE_API_KEY=${OCRSPACE_API_KEY:-}
+      - TAVILY_API_KEY=${TAVILY_API_KEY:-}
+      - GROQ_MODEL=${GROQ_MODEL:-openai/gpt-oss-120b}
+      - GEMINI_VISION_MODEL=${GEMINI_VISION_MODEL:-gemini-3.8-flash}
+      - GEMINI_TRANSLATION_MODEL=${GEMINI_TRANSLATION_MODEL:-gemini-3.8-flash}
+      - APP_ENV=${APP_ENV:-production}
+      - CORS_ORIGINS=${CORS_ORIGINS:-http://localhost:5173,http://localhost:8080}
+      - ENABLE_WEB_VERIFY=${ENABLE_WEB_VERIFY:-true}
+      - ENABLE_VISION=${ENABLE_VISION:-true}
+      - ENABLE_OCRSPACE=${ENABLE_OCRSPACE:-true}
+      - ENABLE_TTS=${ENABLE_TTS:-true}
     expose:
       - "8000"
     restart: unless-stopped

@@ -7,47 +7,70 @@ FastAPI backend for Scam Shield: retrieval-augmented scam verdicts, bilingual
 
 ```bash
 cd backend
-pip install -r requirements.txt
-copy .env.example .env      # then optionally set GROQ_API_KEY
+python -m pip install -r requirements.lock
+copy .env.example .env      # provider keys are optional
 uvicorn app.main:app --reload
 ```
 
-The app runs at <http://127.0.0.1:8000>. Docs (auto-generated): <http://127.0.0.1:8000/docs>.
+The app runs at <http://127.0.0.1:8000>. Interactive docs are available at
+<http://127.0.0.1:8000/docs> outside production (`APP_ENV=production` disables
+them).
 
 ## Environment
 
-| Variable           | Required | Purpose                                                            |
-|--------------------|----------|-----------------------------------------------------------------------|
-| `GROQ_API_KEY`     | optional | If set, verdicts come from Groq's `openai/gpt-oss-120b`. If unset, the deterministic offline mock reasoner is used (fully functional for demo/testing — no network needed). |
-| `GEMINI_API_KEY`   | optional | Used for Gemini 1.5 Flash vision extraction (primary path for screenshots) and as a translation backend. Free key at [AI Studio](https://aistudio.google.com/app/apikey). |
-| `OCRSPACE_API_KEY` | optional | Fallback OCR when Gemini vision is unavailable. Uses [OCR.space](https://ocr.space/ocrapi) (free tier: ~25k req/month, no credit card). Raw OCR text is then filtered by Groq to isolate the real message. |
-| `TAVILY_API_KEY`   | optional | Enables live web search to check if phone numbers in messages have been publicly reported as scam. Free key at [tavily.com](https://tavily.com) (generous free tier, no credit card). |
+| Variable | Required | Purpose |
+|----------|----------|---------|
+| `GROQ_API_KEY` | no | Enables AI verdicts and OCR text filtering. Default model: `openai/gpt-oss-120b`; without the key, analysis uses offline rules. |
+| `GEMINI_API_KEY` | no | Enables Gemini screenshot extraction and may be used for Telugu translation. |
+| `OCRSPACE_API_KEY` | no | Enables OCR.space screenshot extraction when configured. |
+| `TAVILY_API_KEY` | no | Enables web checks for phone numbers found in messages. |
+| `GROQ_MODEL` | no | Groq model override; defaults to `openai/gpt-oss-120b`. |
+| `GEMINI_VISION_MODEL` | no | Gemini screenshot model; defaults to `gemini-3.8-flash`. |
+| `GEMINI_TRANSLATION_MODEL` | no | Gemini translation model; defaults to `gemini-3.8-flash`. |
+| `ENABLE_WEB_VERIFY` | no | Defaults to `true`; set `false` to disable Tavily checks. |
+| `ENABLE_VISION` | no | Defaults to `true`; set `false` to disable Gemini screenshot processing. |
+| `ENABLE_OCRSPACE` | no | Defaults to `true`; set `false` to disable OCR.space processing. |
+| `ENABLE_TTS` | no | Defaults to `true`; set `false` to disable gTTS. The frontend can use browser speech instead. |
+| `CORS_ORIGINS` | no | Comma-separated explicit origin allowlist. Defaults to local development origins; `*` is rejected. |
+| `APP_ENV` | no | Set to `production` to disable interactive API documentation. |
+| `TRANSLATION_SELF_TEST` | no | Defaults to off; set to `true` to run the optional translation check at startup. |
+
+### Privacy and data processing
+
+The first-run notice describes third-party processing: configured Groq analysis,
+translation providers for Telugu explanations, Tavily phone-number checks,
+Gemini Vision/OCR.space screenshot extraction, and Google gTTS when Listen is
+used. The browser may also use its configured speech service for fallback audio.
+Community reports store and display a redacted excerpt from the first 200 input
+characters, verdict, category, and timestamp; the original message is not
+stored. Raw message text is not written to server logs.
 
 ## Endpoints
 
-| Method | Path             | Description                                                        |
-|--------|------------------|--------------------------------------------------------------------|
-| GET    | `/health`        | Liveness check → `{"status": "ok"}`                                |
-| POST   | `/analyze`       | Body `{"message": "...", "language": "en"\|"te"}` → verdict JSON. 400 on empty message. |
-| POST   | `/speak`         | Body `{"message": "...", "language": "en"\|"te"}` → MP3 audio of the message (gTTS). 503 on TTS failure. |
-| POST   | `/reports`       | Body `{"snippet": "..." (≤200 chars), "verdict": "..."}` → `{"count": N}` |
-| GET    | `/reports?limit=5` | Most recent community reports first.                              |
+| Method | Path | Request / response |
+|--------|------|--------------------|
+| `GET` | `/health` | `{"status":"ok"}` |
+| `POST` | `/analyze` | Request: `{"message":"...","language":"en"}` (`language` may be `en` or `te`; message maximum 5000 characters). Response fields: `verdict`, `confidence`, `reasoning`, `red_flags`, `advice`, `matched_patterns`, and `source` (`ai` or `offline_rules`). |
+| `POST` | `/speak` | Request: `{"message":"...","language":"en"}`; maximum 5000 characters. Returns MP3 audio; returns 503 when TTS is disabled or unavailable. |
+| `POST` | `/extract-message-from-image` | Multipart image field `file` (maximum 8 MB); response `{"text":"..."}`. |
+| `POST` | `/reports` | Request: `{"snippet":"...","verdict":"scam","category":"other"}`. Snippet maximum 200 characters; verdict is `scam`, `suspicious`, or `safe`; category is a known pattern id or `other`. Returns `{"count":N}`. |
+| `GET` | `/reports?limit=5` | Recent reports, newest first; limit is 1–50. |
+| `GET` | `/reports/summary` | Counts by category for the last seven days: `{"categories":[...],"total":N}`. |
 
 ## Tests
 
 ```bash
 cd backend
-python tests/test_pipeline.py        # standalone
-pytest tests/test_pipeline.py        # or via pytest
+python -m pytest -q tests
 ```
 
-Runs 4 cases through the full pipeline: KYC-urgency scam, safe bill,
-digital-arrest scam, and a Telugu scam message, plus two Telugu-conformance
-checks.
+The test configuration removes provider keys and mocks external translation
+and network calls, so results do not depend on local credentials or internet
+access.
 
 ## Phone number web verification
 
-When `TAVILY_API_KEY` is set, the pipeline extracts phone numbers from the
+When `TAVILY_API_KEY` is set and `ENABLE_WEB_VERIFY` is enabled, the pipeline extracts phone numbers from the
 message (up to 2) and searches the live web for public scam/fraud reports
 about each number via [Tavily](https://tavily.com). If a number appears in
 scam-report results, this is treated as strong evidence toward a scam verdict
@@ -55,7 +78,8 @@ and a red flag is added. This complements the local knowledge base (which
 catches scam **patterns**) with real-time, number-specific intelligence
 (which catches known scam **numbers**).
 
-- If `TAVILY_API_KEY` is not set, this feature silently no-ops — the app
+- If `TAVILY_API_KEY` is not set or `ENABLE_WEB_VERIFY=false`, this feature
+  no-ops — the app
   works exactly as before.
 - Searches use `search_depth="basic"` for speed; a Tavily failure or timeout
   never crashes `/analyze` (gracefully degrades to `checked: False`).
@@ -82,6 +106,6 @@ exactly this case:
 |-----------------------|------------------------------------------------------|-----------------------------|
 | Retrieval             | scikit-learn TF-IDF + cosine similarity over ~13 KB patterns | Vector DB (e.g. pgvector, Qdrant) with embeddings |
 | Knowledge base        | Static in-code list of curated patterns              | Managed, versioned dataset with admin UI |
-| Verdicts (no key set) | Deterministic keyword+TF-IDF heuristic mock reasoner | Groq LLM when `GROQ_API_KEY` is set |
+| Verdicts (no key set) | Deterministic offline rules with a safety floor       | Groq LLM when `GROQ_API_KEY` is set |
 | Community reports     | In-memory Python list (lost on restart)              | PostgreSQL + rate limiting  |
-| CORS                  | Allow-all (dev only)                                 | Explicit origin allowlist   |
+| CORS                  | Explicit `CORS_ORIGINS` allowlist; wildcard rejected  | Configure deployed frontend origins |

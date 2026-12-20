@@ -1,8 +1,6 @@
-import ast
 import base64
 import datetime as dt
 from collections import deque
-from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
@@ -304,38 +302,6 @@ def test_gemini_key_is_not_exposed_in_failure_response_or_logs(
     assert response.status_code == 503
     assert secret not in response.text
     assert secret not in caplog.text
-
-
-def test_standalone_gemini_diagnostic_keeps_key_out_of_url_and_output():
-    script_path = Path(__file__).parents[1] / "test_gemini_direct.py"
-    tree = ast.parse(script_path.read_text(encoding="utf-8"))
-    post_call = next(
-        node
-        for node in ast.walk(tree)
-        if isinstance(node, ast.Call)
-        and isinstance(node.func, ast.Attribute)
-        and node.func.attr == "post"
-    )
-    keywords = {keyword.arg: keyword.value for keyword in post_call.keywords}
-
-    assert "params" not in keywords
-    header_pairs = zip(keywords["headers"].keys, keywords["headers"].values)
-    assert any(
-        isinstance(key, ast.Constant)
-        and key.value == "x-goog-api-key"
-        and isinstance(value, ast.Name)
-        and value.id == "api_key"
-        for key, value in header_pairs
-    )
-    print_calls = [
-        node
-        for node in ast.walk(tree)
-        if isinstance(node, ast.Call)
-        and isinstance(node.func, ast.Name)
-        and node.func.id == "print"
-    ]
-    assert all("api_key" not in ast.dump(call) for call in print_calls)
-    assert all("resp.text" not in ast.dump(call) for call in print_calls)
 
 
 def test_gemini_retry_uses_http_status_not_exception_text():

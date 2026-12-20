@@ -7,6 +7,8 @@ numbers the local knowledge base was never seeded with.
 import logging
 import os
 
+from .config import feature_enabled
+
 logger = logging.getLogger(__name__)
 
 SCAM_INDICATOR_WORDS = [
@@ -24,6 +26,14 @@ def check_number_reputation(phone_number: str) -> dict:
       summary   — human-readable summary of what was found (or why not)
       top_titles — up to 3 result titles (empty list if unchecked)
     """
+    if not feature_enabled("ENABLE_WEB_VERIFY"):
+        return {
+            "checked": False,
+            "suspicious": False,
+            "summary": "Web verification is disabled by configuration",
+            "top_titles": [],
+        }
+
     api_key = os.environ.get("TAVILY_API_KEY")
     if not api_key:
         return {"checked": False, "suspicious": False, "summary": None, "top_titles": []}

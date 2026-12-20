@@ -6,9 +6,10 @@ scikit-learn==1.6.0
 groq==0.13.0
 langgraph==1.0.0
 python-dotenv==1.0.1
-deep-translator>=1.11
-gTTS>=2.5
-google-genai>=2.3.0
-Pillow>=11.0
-requests>=2.31
-tavily-python>=0.5
+deep-translator==1.11.4
+gTTS==2.5.4
+google-genai==2.8.0
+Pillow==12.3.0
+requests==2.34.2
+tavily-python==0.8.0
+pytest==9.1.1

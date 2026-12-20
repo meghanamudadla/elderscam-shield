@@ -2,6 +2,11 @@ import { useEffect, useState } from 'react'
 import App from './App.jsx'
 import Gauntlet from './Gauntlet.jsx'
 import { COLORS, FONT } from './tokens.js'
+import {
+  acknowledgePrivacyNotice,
+  hasAcknowledgedPrivacyNotice,
+  PRIVACY_NOTICE,
+} from './privacyDisclosure.js'
 
 const ROOT_COPY = {
   en: { checkTab: 'Check a message', practiceTab: 'Practice', langEn: 'EN', langTe: 'తె' },
@@ -13,7 +18,16 @@ export default function Root() {
   const [lang, setLang] = useState(() =>
     localStorage.getItem('scam-shield-language') === 'te' ? 'te' : 'en'
   )
+  const [showPrivacyNotice, setShowPrivacyNotice] = useState(
+    () => !hasAcknowledgedPrivacyNotice(localStorage)
+  )
   const t = ROOT_COPY[lang]
+  const privacyNotice = PRIVACY_NOTICE[lang]
+
+  const dismissPrivacyNotice = () => {
+    acknowledgePrivacyNotice(localStorage)
+    setShowPrivacyNotice(false)
+  }
 
   useEffect(() => {
     localStorage.setItem('scam-shield-language', lang)
@@ -120,6 +134,50 @@ export default function Root() {
           </div>
         </div>
       </div>
+      {showPrivacyNotice && (
+        <aside
+          role="region"
+          aria-labelledby="privacy-notice-title"
+          style={{
+            maxWidth: 860,
+            margin: '16px auto',
+            padding: '18px 22px',
+            background: COLORS.bgPanel,
+            border: `2px solid ${COLORS.lanternDark}`,
+            borderRadius: 16,
+            boxShadow: COLORS.cardShadow,
+            color: COLORS.text,
+            fontFamily: FONT.sans,
+          }}
+        >
+          <h2 id="privacy-notice-title" style={{ margin: '0 0 10px', fontFamily: FONT.serif, fontSize: 22 }}>
+            {privacyNotice.title}
+          </h2>
+          <p style={{ margin: '0 0 10px', fontSize: 16, lineHeight: 1.6 }}>
+            {privacyNotice.processing}
+          </p>
+          <p style={{ margin: '0 0 14px', fontSize: 16, lineHeight: 1.6 }}>
+            {privacyNotice.reports}
+          </p>
+          <button
+            type="button"
+            onClick={dismissPrivacyNotice}
+            style={{
+              background: COLORS.lantern,
+              color: COLORS.text,
+              border: 'none',
+              borderRadius: 10,
+              padding: '11px 20px',
+              fontFamily: FONT.sans,
+              fontSize: 16,
+              fontWeight: 700,
+              cursor: 'pointer',
+            }}
+          >
+            {privacyNotice.acknowledge}
+          </button>
+        </aside>
+      )}
       <div hidden={tab !== 'check'}>
         <App lang={lang} />
       </div>

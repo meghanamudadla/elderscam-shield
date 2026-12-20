@@ -7,10 +7,15 @@ main.py's use of Groq for semantic filtering after this).
 import os
 import requests
 
+from .config import feature_enabled
+
 OCRSPACE_URL = "https://api.ocr.space/parse/image"
 
 
 def extract_raw_text(file_bytes: bytes, filename: str) -> str:
+    if not feature_enabled("ENABLE_OCRSPACE"):
+        raise RuntimeError("OCR.space is disabled by configuration")
+
     api_key = os.environ.get("OCRSPACE_API_KEY")
     if not api_key:
         raise RuntimeError("OCRSPACE_API_KEY not configured")

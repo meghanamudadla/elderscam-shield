@@ -23,6 +23,7 @@ from PIL import Image, UnidentifiedImageError
 from starlette.concurrency import run_in_threadpool
 
 from .langgraph_pipeline import run_pipeline
+from .config import feature_enabled
 from .schemas import AnalyzeRequest, ReportIn, VerdictResponse
 from .translate import TranslationError, translate_text
 
@@ -194,6 +195,11 @@ def speak(req: SpeakRequest) -> Response:
     text = req.message.strip()
     if not text:
         raise HTTPException(status_code=400, detail="Message must not be empty")
+    if not feature_enabled("ENABLE_TTS"):
+        raise HTTPException(
+            status_code=503,
+            detail="Speech synthesis is disabled by configuration.",
+        )
     try:
         from gtts import gTTS  # imported lazily so the server boots without it
 
@@ -440,7 +446,7 @@ def _generate_with_gemini(raw_bytes: bytes, mime: str, api_key: str) -> str:
 
 def _extract_message(raw_bytes: bytes, filename: str, mime: str) -> dict:
     api_key = os.environ.get("GEMINI_API_KEY")
-    if api_key:
+    if feature_enabled("ENABLE_VISION") and api_key:
         for attempt in range(1, VISION_MAX_ATTEMPTS + 1):
             try:
                 text = _generate_with_gemini(raw_bytes, mime, api_key)
@@ -459,7 +465,7 @@ def _extract_message(raw_bytes: bytes, filename: str, mime: str) -> dict:
                     break
                 time.sleep(VISION_BASE_DELAY_S * attempt)
     else:
-        logger.info("Gemini vision is not configured; trying OCR fallback.")
+        logger.info("Gemini vision is disabled or not configured; trying OCR fallback.")
 
     try:
         from .ocr_extract import extract_raw_text
@@ -475,7 +481,7 @@ def _extract_message(raw_bytes: bytes, filename: str, mime: str) -> dict:
         raise HTTPException(
             status_code=503,
             detail=(
-                "Vision extraction failed (both Gemini and OCR.space unavailable). "
+                "Screenshot extraction is unavailable. "
                 "The app will fall back to on-device OCR."
             ),
         ) from None
