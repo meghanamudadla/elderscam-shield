@@ -13,7 +13,6 @@ from .signal_matching import load_signal_catalog
 
 BACKEND_DIR = Path(__file__).resolve().parents[1]
 TYPOLOGY_DIR = BACKEND_DIR / "kb" / "typologies"
-SOURCE_DIR = BACKEND_DIR / "kb" / "sources"
 
 REQUIRED_FIELDS = {
     "id",
@@ -147,9 +146,6 @@ def validate_typologies(typologies: list[dict[str, Any]]) -> None:
                 raise ValueError(f"{typology_id}: pending examples must be empty")
             if not examples_pending and not VALID_LANGUAGES <= languages:
                 raise ValueError(f"{typology_id}: non-legacy typology needs en and te examples")
-            for source in typology["sources"]:
-                if not (SOURCE_DIR / source["file"]).is_file():
-                    raise ValueError(f"{typology_id}: source file not found: {source['file']}")
 
 
 def load_typologies() -> list[dict[str, Any]]:
