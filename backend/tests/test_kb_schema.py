@@ -240,6 +240,27 @@ def test_unmatched_legacy_patterns_remain_unsourced():
     )
 
 
+def test_legacy_fee_example_details_are_marked_unsourced():
+    typologies = {
+        yaml.safe_load(path.read_text(encoding="utf-8"))["id"]: yaml.safe_load(
+            path.read_text(encoding="utf-8")
+        )
+        for path in TYPOLOGY_DIR.glob("*.yaml")
+    }
+
+    job_notes = " ".join(typologies["job-advance-fee"]["unsourced_notes"]).lower()
+    lottery_notes = " ".join(typologies["lottery-prize-fee"]["unsourced_notes"]).lower()
+
+    assert all(
+        term in job_notes
+        for term in ("60,000", "5,000", "bank-account", "24-hour")
+    )
+    assert all(
+        term in lottery_notes
+        for term in ("25-lakh", "processing fee", "taxes", "deadline")
+    )
+
+
 def test_provisional_legitimate_example_cannot_support_safe_verdict():
     provisional = RetrievedPattern(
         id="provisional-legitimate",
