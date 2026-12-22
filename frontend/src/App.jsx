@@ -9,6 +9,11 @@ import {
 import { speechRecognitionErrorMessage } from './speechRecognitionErrors.js'
 import { stripUiNoise } from './stripUiNoise.js'
 import { buildSpokenExplanation, splitSpeechText } from './audioText.js'
+import {
+  createWorkerCache,
+  fetchWithTimeout,
+  IMAGE_VISION_TIMEOUT_MS,
+} from './imagePerformance.js'
 
 // ---------------------------------------------------------------------------
 // Backend base URL. In dev, the Vite proxy forwards /api/* -> http://127.0.0.1:8000
@@ -17,6 +22,7 @@ import { buildSpokenExplanation, splitSpeechText } from './audioText.js'
 // the backend pipeline.
 // ---------------------------------------------------------------------------
 const API_BASE = import.meta.env.VITE_API_BASE || '/api'
+const tesseractWorkerCache = createWorkerCache(() => createWorker('eng+tel'))
 
 // ===========================================================================
 // REGRESSION-SENSITIVE FEATURES — verify these still exist after any full-file rewrite:
@@ -624,10 +630,11 @@ export default function App({ lang }) {
   const extractViaVision = useCallback(async (file) => {
     const form = new FormData()
     form.append('file', file)
-    const res = await fetch(`${API_BASE}/extract-message-from-image`, {
-      method: 'POST',
-      body: form,
-    })
+    const res = await fetchWithTimeout(
+      `${API_BASE}/extract-message-from-image`,
+      { method: 'POST', body: form },
+      IMAGE_VISION_TIMEOUT_MS
+    )
     if (!res.ok) throw new Error(String(res.status))
     const json = await res.json()
     return (json.text || '').trim()
@@ -695,7 +702,8 @@ export default function App({ lang }) {
 
       // Always load both scripts: scam screenshots are often English text
       // even when the user's UI language is Telugu.
-      const worker = await createWorker('eng+tel')
+      const worker = await tesseractWorkerCache.get()
+      let keepWorker = false
       try {
         // PSM 11 = sparse text (multiple disconnected blocks). Default is 3.
         // Guard the call — older tesseract.js builds may not expose setParameters.
@@ -764,6 +772,7 @@ export default function App({ lang }) {
 
         const { data } = await worker.recognize(sourceBlob)
         let text = reconstruct(data)
+        keepWorker = true
 
         // Fallback: preprocessed can hurt already good contrast images — retry original if too short
         if (!text || text.trim().length < 15) {
@@ -808,7 +817,10 @@ export default function App({ lang }) {
         setMessage(cleanedText)
         setJustOcred(true)
       } finally {
-        await worker.terminate()
+        if (!keepWorker) {
+          tesseractWorkerCache.clear()
+          await worker.terminate()
+        }
       }
     } catch {
       setOcrNote(t.ocrFailed)

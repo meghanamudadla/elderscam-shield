@@ -64,6 +64,11 @@ Logs: `docker compose logs -f`. Updates: `git pull && docker compose up -d --bui
 3. Deploy → note your URL, e.g. `https://scam-shield.onrender.com`.
    Verify: open `https://scam-shield.onrender.com/health` → `{"status":"ok"}`.
 
+> Render free instances spin down after inactivity, so the first request can
+> take 50 seconds or more. Screenshot vision extraction now falls back to
+> on-device OCR after 12 seconds, but message analysis can still experience a
+> cold start. Use an always-on instance for consistently low latency.
+
 ### 2a. Frontend → Netlify (same-origin `/api`, no extra config)
 
 1. Netlify → **Add new site → Import from Git** → repo, root `frontend`.
