@@ -1,13 +1,29 @@
 id: job-advance-fee
 name: Job Advance Fee
 category: scam
-tactics: []
-signals: []
+tactics:
+- Advertise fake part-time jobs or online-earning apps through SMS and advertisements.
+- Offer high commissions and request money to earn online, app installation, remote assistance, or personal details.
+signals:
+- High-commission job offers or unknown earning apps that require payment to earn.
+- Requests to install an app, provide remote assistance, or submit personal details for a job.
 never_does: []
-advice: []
-report_to: []
-last_reviewed: null
-sources: []
+advice:
+- Be vigilant about jobs offering unusually high commissions.
+- Do not install unknown earning apps that require you to put in money to earn online.
+report_to:
+- Call 1930 immediately and file a follow-up complaint at https://www.cybercrime.gov.in/.
+last_reviewed: "2026-12-22"
+sources:
+- file: ncert_ciet_cyber_awareness_2024.pdf
+  page: 15
+  source_tier: official
+- file: ncert_ciet_cyber_awareness_2024.pdf
+  page: 16
+  source_tier: official
+- file: ncert_ciet_cyber_awareness_2024.pdf
+  page: 32
+  source_tier: official
 legacy: true
 examples:
 - text: You are selected for a work from home job with a salary of 60,000 per month. Confirm your offer

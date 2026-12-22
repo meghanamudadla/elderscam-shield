@@ -1,13 +1,29 @@
 id: otp-upi-phishing
 name: Otp Upi Phishing
 category: scam
-tactics: []
-signals: []
-never_does: []
-advice: []
-report_to: []
-last_reviewed: null
-sources: []
+tactics:
+- Send unexpected UPI payment requests or links and ask for a PIN or OTP to approve a transaction or refund.
+- Use links or apps to obtain access to UPI details and cause unauthorized transfers.
+signals:
+- A request for a UPI PIN or OTP to receive money or a refund.
+- An unexpected payment request, link, or app accompanied by urgency.
+never_does:
+- A UPI PIN is used to send money, not to receive it.
+advice:
+- Do not enter a UPI PIN or share an OTP to receive money.
+- Verify bank contact details through Sanchar Saathi Trusted Contact Details, not through an unsolicited call, SMS, or link.
+- Tell the bank immediately about suspected fraud and report it through 1930 or https://cybercrime.gov.in/.
+report_to:
+- Report suspected calls, SMS, or WhatsApp messages through Chakshu on Sanchar Saathi.
+- Contact the bank immediately and report cybercrime through 1930 or https://cybercrime.gov.in/.
+last_reviewed: "2026-12-22"
+sources:
+- file: sancharsaathi_upi_fraud_alert.pdf
+  page: 1
+  source_tier: official
+- file: ncert_ciet_cyber_awareness_2024.pdf
+  page: 29
+  source_tier: official
 legacy: true
 examples:
 - text: Your UPI transaction is pending. Share your OTP, UPI PIN or card CVV with our customer care executive

@@ -32,6 +32,8 @@ VALID_LANGUAGES = {"en", "te"}
 VALID_CHANNELS = {"sms", "whatsapp", "call_transcript", "email", "unspecified"}
 VALID_ORIGINS = {"official", "human", "llm_draft", "template", "community"}
 VALID_STATUSES = {"reviewed", "provisional"}
+VALID_SOURCE_TIERS = {"official", "bank_or_gov_hosted", "third_party"}
+VALID_SOURCE_QUALITIES = {"low", "medium", "high"}
 REQUIRED_EXAMPLE_FIELDS = {"text", "language", "channel", "origin", "status"}
 
 
@@ -55,6 +57,14 @@ def validate_typologies(typologies: list[dict[str, Any]]) -> None:
             raise ValueError(f"{typology_id}: invalid category {typology['category']!r}")
         if not isinstance(typology["legacy"], bool):
             raise ValueError(f"{typology_id}: legacy must be a boolean")
+        examples_pending = typology.get("examples_pending", False)
+        if not isinstance(examples_pending, bool):
+            raise ValueError(f"{typology_id}: examples_pending must be a boolean")
+        if examples_pending and typology["legacy"]:
+            raise ValueError(f"{typology_id}: only non-legacy typologies can have pending examples")
+        source_quality = typology.get("source_quality")
+        if source_quality is not None and source_quality not in VALID_SOURCE_QUALITIES:
+            raise ValueError(f"{typology_id}: invalid source_quality {source_quality!r}")
         if typology["last_reviewed"] is not None:
             try:
                 date.fromisoformat(typology["last_reviewed"])
@@ -66,8 +76,8 @@ def validate_typologies(typologies: list[dict[str, Any]]) -> None:
                 raise ValueError(f"{typology_id}: {field} must be a list")
 
         for source in typology["sources"]:
-            if not isinstance(source, dict) or not {"file", "page"} <= source.keys():
-                raise ValueError(f"{typology_id}: each source needs a file and page")
+            if not isinstance(source, dict) or not {"file", "page", "source_tier"} <= source.keys():
+                raise ValueError(f"{typology_id}: each source needs a file, page, and source_tier")
             if (
                 not isinstance(source["file"], str)
                 or not source["file"]
@@ -75,6 +85,8 @@ def validate_typologies(typologies: list[dict[str, Any]]) -> None:
                 or source["page"] < 1
             ):
                 raise ValueError(f"{typology_id}: invalid source file or page")
+            if source["source_tier"] not in VALID_SOURCE_TIERS:
+                raise ValueError(f"{typology_id}: invalid source_tier {source['source_tier']!r}")
 
         languages: set[str] = set()
         for example in typology["examples"]:
@@ -95,7 +107,9 @@ def validate_typologies(typologies: list[dict[str, Any]]) -> None:
         if not typology["legacy"]:
             if not typology["sources"]:
                 raise ValueError(f"{typology_id}: non-legacy typology needs a source")
-            if not VALID_LANGUAGES <= languages:
+            if examples_pending and typology["examples"]:
+                raise ValueError(f"{typology_id}: pending examples must be empty")
+            if not examples_pending and not VALID_LANGUAGES <= languages:
                 raise ValueError(f"{typology_id}: non-legacy typology needs en and te examples")
             for source in typology["sources"]:
                 if not (SOURCE_DIR / source["file"]).is_file():

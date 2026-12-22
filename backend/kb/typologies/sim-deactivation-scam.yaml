@@ -1,13 +1,29 @@
 id: sim-deactivation-scam
 name: Sim Deactivation Scam
 category: scam
-tactics: []
-signals: []
-never_does: []
-advice: []
-report_to: []
-last_reviewed: null
-sources: []
+tactics:
+- Impersonate TRAI officials in calls or messages and threaten mobile-number disconnection to extract money.
+- Use KYC or service-discontinuation threats to pressure people to click links or install APKs.
+signals:
+- A call, message, or notice claiming to be from TRAI and threatening mobile disconnection.
+- A disconnection threat tied to alleged illegal activity, billing, or KYC that demands immediate action or money.
+never_does:
+- TRAI does not initiate customer communications about mobile-number disconnection or authorize third parties to do so.
+- Mobile-number disconnection for billing, KYC, or misuse is handled by the respective telecom service provider.
+advice:
+- Do not panic or entertain suspected disconnection threats.
+- Cross-check by contacting the authorized call centre or customer-service centre of the telecom service provider.
+report_to:
+- Report suspected fraudulent communications through the Chakshu facility on Sanchar Saathi.
+- Report confirmed cybercrime at https://cybercrime.gov.in/ or call 1930.
+last_reviewed: "2026-12-22"
+sources:
+- file: trai_pr_22_2025_impersonation.pdf
+  page: 1
+  source_tier: official
+- file: unionbank_senior_citizen_guide_v5.pdf
+  page: 14
+  source_tier: official
 legacy: true
 examples:
 - text: Your SIM card will be deactivated today because your KYC is incomplete. Call this number or click

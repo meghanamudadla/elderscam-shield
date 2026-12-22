@@ -1,0 +1,30 @@
+id: whatsapp-investment-group-scam
+name: WhatsApp Investment Group Scam
+category: scam
+tactics:
+- Send short links from unknown numbers that lead to WhatsApp investment groups.
+- Pose as group administrators or professors and use dummy users, fabricated profit screenshots, and fake success stories to build credibility.
+- Promote fake investment apps or dashboards and promise high, consistent returns.
+- Direct victims to APKs or unregistered investment platforms; after victims attempt withdrawal, demand repeated charges.
+signals:
+- Unsolicited investment links from unknown numbers leading to messaging groups.
+- Fake profit screenshots, testimonials, or promises of high returns with little or no risk.
+- APKs, unregistered platforms, or requests to pay personal bank accounts, UPI IDs, or wallets.
+- Repeated charges demanded when attempting to withdraw.
+never_does: []
+advice:
+- Verify bank details through Trusted Contact Details on the Sanchar Saathi portal.
+- Check that a broker app has a verified label before downloading it from Google Play.
+- Report suspected fraud through www.sancharsaathi.gov.in; if money has been lost, call 1930 or report at https://cybercrime.gov.in/.
+report_to:
+- Report suspected fraud at www.sancharsaathi.gov.in.
+- For a completed fraud, call 1930 or report at https://cybercrime.gov.in/.
+last_reviewed: "2026-12-22"
+sources:
+- file: sancharsaathi_investment_scam.pdf
+  page: 1
+  source_tier: official
+legacy: false
+examples_pending: true
+source_quality: low
+examples: []

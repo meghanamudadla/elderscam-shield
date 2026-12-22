@@ -21,6 +21,9 @@ TRUST_TIERS = ("reviewed", "provisional")
 
 def print_stats(typologies: list[dict[str, Any]]) -> None:
     category_counts = Counter(typology["category"] for typology in typologies)
+    pending_typologies = [
+        typology for typology in typologies if typology.get("examples_pending", False)
+    ]
     language_counts: Counter[str] = Counter()
     channel_counts: Counter[str] = Counter()
     trust_counts: Counter[str] = Counter()
@@ -35,6 +38,10 @@ def print_stats(typologies: list[dict[str, Any]]) -> None:
     print(f"  scam: {category_counts['scam']}")
     print(f"  legitimate: {category_counts['legitimate']}")
     print(f"  total: {len(typologies)}")
+    print("Typologies with examples pending:")
+    print(f"  total: {len(pending_typologies)}")
+    for typology in pending_typologies:
+        print(f"  {typology['id']} ({typology['category']})")
 
     print("Examples per typology:")
     for typology in typologies:

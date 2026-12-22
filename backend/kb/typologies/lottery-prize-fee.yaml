@@ -1,13 +1,26 @@
 id: lottery-prize-fee
 name: Lottery Prize Fee
 category: scam
-tactics: []
-signals: []
+tactics:
+- Exploit greed with claims of winning a lottery or receiving free or lucrative deals and offers.
+signals:
+- An unexpected lottery-win or free/lucrative-offer claim.
 never_does: []
-advice: []
-report_to: []
-last_reviewed: null
-sources: []
+advice:
+- Check the reputation of an offer before making a payment.
+report_to:
+- Call 1930 or report at https://www.cybercrime.gov.in/.
+last_reviewed: "2026-12-22"
+sources:
+- file: ncert_ciet_cyber_awareness_2024.pdf
+  page: 26
+  source_tier: official
+- file: ncert_ciet_cyber_awareness_2024.pdf
+  page: 29
+  source_tier: official
+- file: ncert_ciet_cyber_awareness_2024.pdf
+  page: 32
+  source_tier: official
 legacy: true
 examples:
 - text: Congratulations! You have won a lottery prize of 25 lakh rupees. To receive your prize, pay a

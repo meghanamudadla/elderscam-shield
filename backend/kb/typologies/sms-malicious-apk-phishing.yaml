@@ -1,0 +1,32 @@
+id: sms-malicious-apk-phishing
+name: SMS Phishing with Malicious APK
+category: scam
+tactics:
+- Use an SMS phishing link that redirects to a malicious APK.
+- The described application asks for sensitive information such as login credentials, card grid values, PAN, or date of birth.
+signals:
+- An SMS link redirects to an APK or asks the recipient to install an app.
+- An app requests login credentials, card grid values, PAN, or date of birth.
+never_does: []
+advice:
+- Refrain from clicking unknown links and review app permissions.
+- Keep apps and the device operating system up to date.
+report_to:
+- Call 1930 or report at https://cybercrime.gov.in/.
+last_reviewed: "2026-12-22"
+sources:
+- file: ncert_ciet_cyber_awareness_2024.pdf
+  page: 11
+  source_tier: official
+- file: ncert_ciet_cyber_awareness_2024.pdf
+  page: 12
+  source_tier: official
+- file: ncert_ciet_cyber_awareness_2024.pdf
+  page: 29
+  source_tier: official
+- file: ncert_ciet_cyber_awareness_2024.pdf
+  page: 32
+  source_tier: official
+legacy: false
+examples_pending: true
+examples: []

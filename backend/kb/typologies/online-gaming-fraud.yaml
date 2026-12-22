@@ -1,0 +1,23 @@
+id: online-gaming-fraud
+name: Online Gaming Fraud
+category: scam
+tactics:
+- Use games with in-app purchases and rewards, leaderboards, or level progression to encourage continued play.
+signals:
+- A game or app requests unnecessary permissions.
+- Unusual or unauthorized transactions connected with a child's account.
+never_does: []
+advice:
+- Use official platforms for game subscriptions and avoid saving card details in accounts.
+- Review app permissions, use parental controls and multi-factor authentication, and monitor accounts for unauthorized transactions.
+- Keep system and mobile software updated.
+report_to:
+- Call 1930 or report at https://cybercrime.gov.in/.
+last_reviewed: "2026-12-22"
+sources:
+- file: unionbank_senior_citizen_guide_v5.pdf
+  page: 22
+  source_tier: official
+legacy: false
+examples_pending: true
+examples: []

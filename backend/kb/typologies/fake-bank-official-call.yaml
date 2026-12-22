@@ -1,13 +1,23 @@
 id: fake-bank-official-call
 name: Fake Bank Official Call
 category: scam
-tactics: []
-signals: []
+tactics:
+- Impersonate a financial institution in calls or messages and threaten account or service blockage over KYC.
+signals:
+- Unsolicited calls or messages claiming to be from a financial institution and warning of blockage for incomplete KYC.
 never_does: []
-advice: []
-report_to: []
-last_reviewed: null
-sources: []
+advice:
+- Update KYC only through bank branches, official bank apps, or official websites.
+- Do not share OTPs, Aadhaar numbers, or sensitive banking details over calls or SMS.
+- Do not click links or install APKs received through social messaging platforms.
+report_to:
+- Call 1930 or report at https://cybercrime.gov.in/.
+- Report suspected fraud communications through https://sancharsaathi.gov.in/sfc/.
+last_reviewed: "2026-12-22"
+sources:
+- file: unionbank_senior_citizen_guide_v5.pdf
+  page: 14
+  source_tier: official
 legacy: true
 examples:
 - text: I am calling from your bank. Your account is at risk, so transfer your savings to this safe account

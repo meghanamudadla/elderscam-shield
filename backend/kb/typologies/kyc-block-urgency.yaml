@@ -1,13 +1,25 @@
 id: kyc-block-urgency
 name: Kyc Block Urgency
 category: scam
-tactics: []
-signals: []
+tactics:
+- Use SMS, WhatsApp, phone calls, APKs, or phishing websites while posing as financial institutions, telecom companies, or government agencies.
+- Threaten account or SIM blockage or service discontinuation over incomplete KYC, then direct victims to phishing sites or malicious APKs.
+signals:
+- An urgent threat that a bank account, SIM, or linked service will be blocked for incomplete KYC.
+- A request to click a link, install an APK, or share OTPs and sensitive details.
 never_does: []
-advice: []
-report_to: []
-last_reviewed: null
-sources: []
+advice:
+- Update bank KYC only through bank branches, official bank apps, or official websites.
+- Update Aadhaar details only through authorized Aadhaar centres or the UIDAI official website.
+- Do not share OTPs or sensitive banking details over calls or SMS, and avoid unsolicited links or APKs.
+report_to:
+- Call 1930 or report at https://cybercrime.gov.in/.
+- Report suspected fraud communications through https://sancharsaathi.gov.in/sfc/.
+last_reviewed: "2026-12-22"
+sources:
+- file: unionbank_senior_citizen_guide_v5.pdf
+  page: 14
+  source_tier: official
 legacy: true
 examples:
 - text: Your bank account will be blocked in 24 hours. Your KYC has expired. Click this link immediately

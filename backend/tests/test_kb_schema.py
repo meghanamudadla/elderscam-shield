@@ -3,8 +3,10 @@ import sys
 from pathlib import Path
 from types import SimpleNamespace
 
+import pytest
 import yaml
 
+from app.kb_data import validate_typologies
 from app.llm import _apply_safety_floor, _mock_score, _mock_verdict, _ADVICE_EN
 from app.retrieval import RetrievedPattern, SimpleRetriever
 
@@ -30,6 +32,8 @@ VALID_LANGUAGES = {"en", "te"}
 VALID_CHANNELS = {"sms", "whatsapp", "call_transcript", "email", "unspecified"}
 VALID_ORIGINS = {"official", "human", "llm_draft", "template", "community"}
 VALID_STATUSES = {"reviewed", "provisional"}
+VALID_SOURCE_TIERS = {"official", "bank_or_gov_hosted", "third_party"}
+VALID_SOURCE_QUALITIES = {"low", "medium", "high"}
 
 
 def test_typology_schema_and_legacy_warnings():
@@ -45,6 +49,11 @@ def test_typology_schema_and_legacy_warnings():
         assert REQUIRED_FIELDS <= typology.keys()
         assert typology["category"] in VALID_CATEGORIES
         assert isinstance(typology["legacy"], bool)
+        if "examples_pending" in typology:
+            assert isinstance(typology["examples_pending"], bool)
+            assert not typology["legacy"]
+        if "source_quality" in typology:
+            assert typology["source_quality"] in VALID_SOURCE_QUALITIES
         for field in ("tactics", "signals", "never_does", "advice", "report_to", "sources", "examples"):
             assert isinstance(typology[field], list), f"{typology['id']}: {field} must be a list"
 
@@ -54,6 +63,11 @@ def test_typology_schema_and_legacy_warnings():
             assert example["channel"] in VALID_CHANNELS
             assert example["origin"] in VALID_ORIGINS
             assert example["status"] in VALID_STATUSES
+        for source in typology["sources"]:
+            assert {"file", "page", "source_tier"} <= source.keys()
+            assert source["source_tier"] in VALID_SOURCE_TIERS
+            assert (BACKEND_DIR / "kb" / "sources" / source["file"]).is_file()
+            assert isinstance(source["page"], int) and source["page"] > 0
         if typology["legacy"]:
             missing = []
             if not typology["sources"]:
@@ -64,17 +78,47 @@ def test_typology_schema_and_legacy_warnings():
                 legacy_warnings.append(f"{typology['id']}: missing {', '.join(missing)}")
         else:
             assert typology["sources"], f"{typology['id']}: at least one source is required"
-            languages = {example["language"] for example in typology["examples"]}
-            assert VALID_LANGUAGES <= languages, f"{typology['id']}: both en and te examples are required"
-            for source in typology["sources"]:
-                assert {"file", "page"} <= source.keys()
-                assert (BACKEND_DIR / "kb" / "sources" / source["file"]).is_file()
-                assert isinstance(source["page"], int) and source["page"] > 0
+            examples_pending = typology.get("examples_pending", False)
+            if examples_pending:
+                assert typology["examples"] == []
+            else:
+                languages = {example["language"] for example in typology["examples"]}
+                assert VALID_LANGUAGES <= languages, f"{typology['id']}: both en and te examples are required"
 
     print("Legacy typology warnings:")
     for warning in legacy_warnings:
         print(f"  {warning}")
     assert all(typology["legacy"] for typology in typologies if typology["sources"] == [])
+
+
+def test_non_legacy_typology_can_defer_examples_with_source_tier():
+    typology = {
+        "id": "pending-example-test",
+        "name": "Pending Example Test",
+        "category": "scam",
+        "tactics": [],
+        "signals": [],
+        "never_does": [],
+        "advice": [],
+        "report_to": [],
+        "last_reviewed": None,
+        "sources": [
+            {
+                "file": "ncert_ciet_cyber_awareness_2024.pdf",
+                "page": 17,
+                "source_tier": "official",
+            }
+        ],
+        "examples": [],
+        "legacy": False,
+        "examples_pending": True,
+    }
+
+    validate_typologies([typology])
+
+    typology["sources"][0]["source_tier"] = "unverified"
+    with pytest.raises(ValueError, match="invalid source_tier"):
+        validate_typologies([typology])
 
 
 def test_provisional_legitimate_example_cannot_support_safe_verdict():

@@ -1,0 +1,23 @@
+id: cyber-kidnapping
+name: Cyber Kidnapping
+category: scam
+tactics:
+- Use the internet to manipulate someone into believing a loved one has been kidnapped.
+- Trick the person into hiding or cooperating with criminals.
+signals:
+- A claim that a loved one has been kidnapped paired with instructions to hide or cooperate online.
+never_does: []
+advice: []
+report_to:
+- Call 1930 or report at https://cybercrime.gov.in/.
+last_reviewed: "2026-12-22"
+sources:
+- file: ncert_ciet_cyber_awareness_2024.pdf
+  page: 24
+  source_tier: official
+- file: ncert_ciet_cyber_awareness_2024.pdf
+  page: 32
+  source_tier: official
+legacy: false
+examples_pending: true
+examples: []

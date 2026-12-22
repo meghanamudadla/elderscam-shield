@@ -1,13 +1,30 @@
 id: upi-collect-qr-scam
 name: Upi Collect Qr Scam
 category: scam
-tactics: []
-signals: []
-never_does: []
-advice: []
-report_to: []
-last_reviewed: null
-sources: []
+tactics:
+- Send a QR code or UPI collect request while claiming to pay a refund or rental advance.
+- Persuade the recipient to scan the code and enter a UPI PIN to receive money.
+- Send additional collect requests under the pretext of returning money.
+signals:
+- An unexpected collect request or QR code presented as a way to receive money.
+- A request to enter a UPI PIN to receive a payment or refund.
+never_does:
+- UPI does not require a PIN to receive money.
+advice:
+- Remember that scanning a QR code sends money; it does not receive money.
+- Do not enter a UPI PIN to receive money or scan another QR code to recover a debit.
+- Contact the bank immediately if the account is debited and report cybercrime through 1930 or https://cybercrime.gov.in/.
+report_to:
+- Contact the bank immediately; call 1930 or report at https://cybercrime.gov.in/.
+- Report suspected communications through Chakshu on Sanchar Saathi.
+last_reviewed: "2026-12-22"
+sources:
+- file: unionbank_senior_citizen_guide_v5.pdf
+  page: 12
+  source_tier: official
+- file: sancharsaathi_upi_fraud_alert.pdf
+  page: 1
+  source_tier: official
 legacy: true
 examples:
 - text: Scan this QR code or approve the UPI collect request to receive your cashback, refund, or prize.

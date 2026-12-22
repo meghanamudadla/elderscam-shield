@@ -1,13 +1,29 @@
 id: digital-arrest
 name: Digital Arrest
 category: scam
-tactics: []
-signals: []
-never_does: []
-advice: []
-report_to: []
-last_reviewed: null
-sources: []
+tactics:
+- Impersonate law-enforcement officials through video calls.
+- Claim the victim's Aadhaar, mobile number, or bank account was used in illegal activity and demand money to avoid digital arrest.
+signals:
+- Threats of arrest or investigation over a video call.
+- Requests for financial information or money in exchange for avoiding arrest.
+never_does:
+- Government investigative agencies do not interrogate or arrest people through online calls or Skype.
+advice:
+- Do not join video-call requests from strangers claiming investigation or arrest.
+- Do not share personal information or pay strangers claiming to be investigating agencies.
+- If contacted about arrest or investigation, contact or visit the nearest police station.
+report_to:
+- Call 1930 or report at https://cybercrime.gov.in/.
+- Report suspected fraud communications through https://sancharsaathi.gov.in/sfc/.
+last_reviewed: "2026-12-22"
+sources:
+- file: unionbank_senior_citizen_guide_v5.pdf
+  page: 10
+  source_tier: official
+- file: ncert_ciet_cyber_awareness_2024.pdf
+  page: 24
+  source_tier: official
 legacy: true
 examples:
 - text: This is an officer from CBI. A parcel containing drugs was found in your name. You are under digital

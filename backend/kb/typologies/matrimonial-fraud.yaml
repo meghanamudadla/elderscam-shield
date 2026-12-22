@@ -1,0 +1,26 @@
+id: matrimonial-fraud
+name: Matrimonial Fraud
+category: scam
+tactics:
+- Create fake profiles on matrimonial websites or social media and fabricate stories to build an emotional connection.
+- Request urgent money for medical emergencies, jewellery, or marriage expenses.
+- Blackmail victims with private photos or videos.
+signals:
+- A person met online requests urgent money before an in-person meeting.
+- Requests for intimate photos or threats involving private photos or videos.
+never_does: []
+advice:
+- Use reputable matrimonial platforms with privacy protections and verified profiles.
+- Avoid sharing intimate photos, identity documents, or bank details.
+- Do not transfer money to someone you have never met; seek help from trusted family or friends.
+report_to:
+- Report fraud to law-enforcement agencies.
+- Call 1930 or report at https://cybercrime.gov.in/.
+last_reviewed: "2026-12-22"
+sources:
+- file: unionbank_senior_citizen_guide_v5.pdf
+  page: 18
+  source_tier: official
+legacy: false
+examples_pending: true
+examples: []

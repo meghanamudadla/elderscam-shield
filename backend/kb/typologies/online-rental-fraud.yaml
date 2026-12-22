@@ -1,0 +1,27 @@
+id: online-rental-fraud
+name: Online Rental Fraud
+category: scam
+tactics:
+- Target property owners through real-estate platforms with an offer for immediate possession.
+- Impersonate army or government officials to establish trust.
+- Send a UPI collect request and persuade the owner to enter a PIN to receive rental advance; send further requests as a supposed refund.
+signals:
+- A prospective tenant asks the owner to scan a QR code and enter a UPI PIN to receive money.
+- An additional collect request is sent to return money after the account has been debited.
+never_does:
+- UPI does not require a PIN to receive money.
+advice:
+- Ask prospective tenants to visit the property and execute a lease agreement.
+- Check identity documents carefully.
+- Remember that scanning a QR code sends money; it does not receive money.
+- Do not scan another QR code to recover a debit.
+report_to:
+- Call 1930 or report at https://cybercrime.gov.in/.
+last_reviewed: "2026-12-22"
+sources:
+- file: unionbank_senior_citizen_guide_v5.pdf
+  page: 12
+  source_tier: official
+legacy: false
+examples_pending: true
+examples: []

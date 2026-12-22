@@ -1,0 +1,29 @@
+id: social-media-impersonation
+name: Social Media Impersonation
+category: scam
+tactics:
+- Use another identity to send messages through WhatsApp, Facebook, or Instagram.
+- Ask for a financial favour or send a threat.
+signals:
+- A social-media message using another person's identity that asks for money or makes a threat.
+never_does: []
+advice:
+- Report fake profiles or objectionable posts to the platform and law-enforcement agencies.
+- Preserve evidence and screenshots and seek help from trusted family or friends.
+report_to:
+- Report fake profiles or posts to the relevant social-media platform and law-enforcement agencies.
+- Call 1930 or report at https://cybercrime.gov.in/.
+last_reviewed: "2026-12-22"
+sources:
+- file: ncert_ciet_cyber_awareness_2024.pdf
+  page: 22
+  source_tier: official
+- file: unionbank_senior_citizen_guide_v5.pdf
+  page: 16
+  source_tier: official
+- file: ncert_ciet_cyber_awareness_2024.pdf
+  page: 32
+  source_tier: official
+legacy: false
+examples_pending: true
+examples: []
