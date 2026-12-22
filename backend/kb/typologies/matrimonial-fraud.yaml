@@ -6,7 +6,7 @@ tactics:
 - Request urgent money for medical emergencies, jewellery, or marriage expenses.
 - Blackmail victims with private photos or videos.
 signals:
-- A person met online requests urgent money before an in-person meeting.
+- A matrimonial profile requests urgent money for a medical emergency, jewellery, or marriage expenses.
 - Requests for intimate photos or threats involving private photos or videos.
 never_does: []
 advice:
@@ -20,7 +20,7 @@ last_reviewed: "2026-12-22"
 sources:
 - file: unionbank_senior_citizen_guide_v5.pdf
   page: 18
-  source_tier: official
+  source_tier: bank_published
 legacy: false
 examples_pending: true
 examples: []

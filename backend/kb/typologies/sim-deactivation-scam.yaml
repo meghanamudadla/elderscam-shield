@@ -23,7 +23,7 @@ sources:
   source_tier: official
 - file: unionbank_senior_citizen_guide_v5.pdf
   page: 14
-  source_tier: official
+  source_tier: bank_published
 legacy: true
 examples:
 - text: Your SIM card will be deactivated today because your KYC is incomplete. Call this number or click

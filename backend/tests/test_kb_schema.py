@@ -32,7 +32,13 @@ VALID_LANGUAGES = {"en", "te"}
 VALID_CHANNELS = {"sms", "whatsapp", "call_transcript", "email", "unspecified"}
 VALID_ORIGINS = {"official", "human", "llm_draft", "template", "community"}
 VALID_STATUSES = {"reviewed", "provisional"}
-VALID_SOURCE_TIERS = {"official", "bank_or_gov_hosted", "third_party"}
+VALID_SOURCE_TIERS = {
+    "official",
+    "bank_published",
+    "bank_or_gov_hosted",
+    "third_party",
+}
+VALID_SOURCE_FIELDS = {"tactics", "signals", "never_does", "advice", "report_to"}
 VALID_SOURCE_QUALITIES = {"low", "medium", "high"}
 
 
@@ -56,6 +62,12 @@ def test_typology_schema_and_legacy_warnings():
             assert typology["source_quality"] in VALID_SOURCE_QUALITIES
         for field in ("tactics", "signals", "never_does", "advice", "report_to", "sources", "examples"):
             assert isinstance(typology[field], list), f"{typology['id']}: {field} must be a list"
+        if "unsourced_notes" in typology:
+            assert isinstance(typology["unsourced_notes"], list)
+            assert all(
+                isinstance(note, str) and note.strip()
+                for note in typology["unsourced_notes"]
+            )
 
         for example in typology["examples"]:
             assert {"text", "language", "channel", "origin", "status"} <= example.keys()
@@ -66,6 +78,9 @@ def test_typology_schema_and_legacy_warnings():
         for source in typology["sources"]:
             assert {"file", "page", "source_tier"} <= source.keys()
             assert source["source_tier"] in VALID_SOURCE_TIERS
+            if "fields" in source:
+                assert source["fields"]
+                assert set(source["fields"]) <= VALID_SOURCE_FIELDS
             assert (BACKEND_DIR / "kb" / "sources" / source["file"]).is_file()
             assert isinstance(source["page"], int) and source["page"] > 0
         if typology["legacy"]:
@@ -119,6 +134,110 @@ def test_non_legacy_typology_can_defer_examples_with_source_tier():
     typology["sources"][0]["source_tier"] = "unverified"
     with pytest.raises(ValueError, match="invalid source_tier"):
         validate_typologies([typology])
+
+
+def test_documented_source_tiers_are_accepted_by_schema():
+    assert VALID_SOURCE_TIERS == {
+        "official",
+        "bank_published",
+        "bank_or_gov_hosted",
+        "third_party",
+    }
+
+    for source_tier in VALID_SOURCE_TIERS:
+        typology = {
+            "id": f"source-tier-{source_tier}",
+            "name": "Source Tier Test",
+            "category": "scam",
+            "tactics": [],
+            "signals": [],
+            "never_does": [],
+            "advice": [],
+            "report_to": [],
+            "last_reviewed": None,
+            "sources": [
+                {
+                    "file": "unionbank_senior_citizen_guide_v5.pdf",
+                    "page": 1,
+                    "source_tier": source_tier,
+                }
+            ],
+            "examples": [],
+            "legacy": True,
+        }
+        validate_typologies([typology])
+
+
+def test_ncert_reporting_page_is_scoped_to_report_to():
+    typologies = [
+        yaml.safe_load(path.read_text(encoding="utf-8"))
+        for path in TYPOLOGY_DIR.glob("*.yaml")
+    ]
+
+    report_page_citations = [
+        source
+        for typology in typologies
+        for source in typology["sources"]
+        if source["file"] == "ncert_ciet_cyber_awareness_2024.pdf"
+        and source["page"] == 32
+    ]
+    assert report_page_citations
+    assert all(
+        source.get("fields") == ["report_to"] for source in report_page_citations
+    )
+
+
+def test_ncert_reporting_page_cannot_support_tactics():
+    typology = {
+        "id": "invalid-source-field-test",
+        "name": "Invalid Source Field Test",
+        "category": "scam",
+        "tactics": [],
+        "signals": [],
+        "never_does": [],
+        "advice": [],
+        "report_to": [],
+        "last_reviewed": None,
+        "sources": [
+            {
+                "file": "ncert_ciet_cyber_awareness_2024.pdf",
+                "page": 32,
+                "source_tier": "official",
+                "fields": ["tactics"],
+            }
+        ],
+        "examples": [],
+        "legacy": True,
+    }
+
+    with pytest.raises(ValueError, match="NCERT page 32 may only support report_to"):
+        validate_typologies([typology])
+
+
+def test_unmatched_legacy_patterns_remain_unsourced():
+    legacy_unsourced_ids = {
+        "remote-access-app-scam",
+        "electricity-disconnection-scam",
+        "grandchild-voice-clone-scam",
+        "fake-delivery-fee",
+        "fake-customer-care",
+        "relative-distress",
+    }
+    typologies = {
+        yaml.safe_load(path.read_text(encoding="utf-8"))["id"]: yaml.safe_load(
+            path.read_text(encoding="utf-8")
+        )
+        for path in TYPOLOGY_DIR.glob("*.yaml")
+    }
+
+    assert legacy_unsourced_ids <= typologies.keys()
+    for typology_id in legacy_unsourced_ids:
+        assert typologies[typology_id]["legacy"] is True
+        assert typologies[typology_id]["sources"] == []
+    assert any(
+        "safe account" in note.lower()
+        for note in typologies["fake-bank-official-call"]["unsourced_notes"]
+    )
 
 
 def test_provisional_legitimate_example_cannot_support_safe_verdict():

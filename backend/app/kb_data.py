@@ -32,8 +32,20 @@ VALID_LANGUAGES = {"en", "te"}
 VALID_CHANNELS = {"sms", "whatsapp", "call_transcript", "email", "unspecified"}
 VALID_ORIGINS = {"official", "human", "llm_draft", "template", "community"}
 VALID_STATUSES = {"reviewed", "provisional"}
-VALID_SOURCE_TIERS = {"official", "bank_or_gov_hosted", "third_party"}
+VALID_SOURCE_TIERS = {
+    "official",
+    "bank_published",
+    "bank_or_gov_hosted",
+    "third_party",
+}
 VALID_SOURCE_QUALITIES = {"low", "medium", "high"}
+VALID_SOURCE_FIELDS = {
+    "tactics",
+    "signals",
+    "never_does",
+    "advice",
+    "report_to",
+}
 REQUIRED_EXAMPLE_FIELDS = {"text", "language", "channel", "origin", "status"}
 
 
@@ -74,6 +86,14 @@ def validate_typologies(typologies: list[dict[str, Any]]) -> None:
         for field in ("tactics", "signals", "never_does", "advice", "report_to", "sources", "examples"):
             if not isinstance(typology[field], list):
                 raise ValueError(f"{typology_id}: {field} must be a list")
+        if "unsourced_notes" in typology and (
+            not isinstance(typology["unsourced_notes"], list)
+            or any(
+                not isinstance(note, str) or not note.strip()
+                for note in typology["unsourced_notes"]
+            )
+        ):
+            raise ValueError(f"{typology_id}: unsourced_notes must be a list of non-empty strings")
 
         for source in typology["sources"]:
             if not isinstance(source, dict) or not {"file", "page", "source_tier"} <= source.keys():
@@ -87,6 +107,20 @@ def validate_typologies(typologies: list[dict[str, Any]]) -> None:
                 raise ValueError(f"{typology_id}: invalid source file or page")
             if source["source_tier"] not in VALID_SOURCE_TIERS:
                 raise ValueError(f"{typology_id}: invalid source_tier {source['source_tier']!r}")
+            source_fields = source.get("fields")
+            if source_fields is not None and (
+                not isinstance(source_fields, list)
+                or not source_fields
+                or any(not isinstance(field, str) for field in source_fields)
+                or not set(source_fields) <= VALID_SOURCE_FIELDS
+            ):
+                raise ValueError(f"{typology_id}: invalid source fields")
+            if (
+                source["file"] == "ncert_ciet_cyber_awareness_2024.pdf"
+                and source["page"] == 32
+                and source_fields != ["report_to"]
+            ):
+                raise ValueError(f"{typology_id}: NCERT page 32 may only support report_to")
 
         languages: set[str] = set()
         for example in typology["examples"]:

@@ -17,7 +17,7 @@ last_reviewed: "2026-12-22"
 sources:
 - file: unionbank_senior_citizen_guide_v5.pdf
   page: 22
-  source_tier: official
+  source_tier: bank_published
 legacy: false
 examples_pending: true
 examples: []

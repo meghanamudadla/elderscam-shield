@@ -20,10 +20,12 @@ sources:
   source_tier: official
 - file: unionbank_senior_citizen_guide_v5.pdf
   page: 16
-  source_tier: official
+  source_tier: bank_published
 - file: ncert_ciet_cyber_awareness_2024.pdf
   page: 32
   source_tier: official
+  fields:
+  - report_to
 legacy: false
 examples_pending: true
 examples: []

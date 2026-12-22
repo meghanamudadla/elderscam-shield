@@ -13,11 +13,13 @@ advice:
 report_to:
 - Call 1930 or report at https://cybercrime.gov.in/.
 - Report suspected fraud communications through https://sancharsaathi.gov.in/sfc/.
+unsourced_notes:
+- The legacy example's safe account transfer claim is not supported by the cited KYC guidance on page 14.
 last_reviewed: "2026-12-22"
 sources:
 - file: unionbank_senior_citizen_guide_v5.pdf
   page: 14
-  source_tier: official
+  source_tier: bank_published
 legacy: true
 examples:
 - text: I am calling from your bank. Your account is at risk, so transfer your savings to this safe account
