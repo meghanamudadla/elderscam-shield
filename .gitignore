@@ -21,3 +21,6 @@ frontend/dist/
 backend/venv/
 venv/
 .venv/
+
+backend/kb/sources/*.pdf
+backend/kb/sources/text/
