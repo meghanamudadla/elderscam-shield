@@ -642,7 +642,29 @@ def _has_positive_safe_evidence(
         message,
         re.IGNORECASE,
     ) is not None
+    if _is_routine_order_update(message):
+        return True
     return has_conversational_evidence and not _matched_scam_keywords(message)
+
+
+def _is_routine_order_update(message: str) -> bool:
+    has_order_status = re.search(
+        r"\border\b.{0,100}\b(?:confirmed|placed|shipped|delivered)\b",
+        message,
+        re.IGNORECASE | re.DOTALL,
+    ) is not None
+    if not has_order_status:
+        return False
+
+    action_or_risk = re.search(
+        r"\b(?:click|tap|open|visit|pay|payment|fee|transfer|send money|"
+        r"share|enter|provide|verify|otp|pin|cvv|password|bank details|"
+        r"install|download|claim|urgent|immediately|deadline|expires?|"
+        r"link|url)\b|https?://|www\.",
+        message,
+        re.IGNORECASE,
+    )
+    return action_or_risk is None
 
 
 def _is_benign_income_tax_update(message: str) -> bool:
@@ -690,8 +712,11 @@ def _apply_safety_floor(
         result["verdict"] = "safe"
         result["confidence"] = max(result["confidence"], 65)
         result["reasoning"] = (
-            "This reads like a positive, ordinary conversation and contains no "
-            "clear request for money, access, or personal information."
+            "The text only describes a routine order status and asks for no action; "
+            "the text alone does not verify the sender."
+            if _is_routine_order_update(message)
+            else "This reads like a positive, ordinary conversation and contains "
+            "no clear request for money, access, or personal information."
         )
         result["red_flags"] = []
         result["advice"] = _ADVICE_EN["safe"]

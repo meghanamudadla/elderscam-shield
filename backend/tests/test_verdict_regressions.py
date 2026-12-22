@@ -84,6 +84,65 @@ def test_safety_floor_overrides_safe_llm_result(monkeypatch):
     assert result["source"] == "ai"
 
 
+def test_plain_order_confirmation_overrides_unsupported_sender_warning():
+    from app.llm import _ADVICE_EN, _apply_safety_floor
+
+    message = (
+        "Your order has been confirmed. Your order ID [redacted] "
+        "will be delivered soon."
+    )
+    result = {
+        "verdict": "suspicious",
+        "confidence": 60,
+        "reasoning": "The sender is unknown.",
+        "red_flags": ["Unknown sender"],
+        "advice": _ADVICE_EN["suspicious"],
+    }
+
+    guarded = _apply_safety_floor(
+        message,
+        result,
+        [],
+        no_confident_match=True,
+    )
+
+    assert guarded["verdict"] == "safe"
+    assert guarded["red_flags"] == []
+    assert "does not verify the sender" in guarded["reasoning"]
+
+
+@pytest.mark.parametrize(
+    "extra_text",
+    [
+        "Click the link to pay a delivery fee.",
+        "Share your OTP to release the order.",
+    ],
+)
+def test_order_confirmation_does_not_override_risky_follow_up(extra_text):
+    from app.llm import _ADVICE_EN, _apply_safety_floor
+
+    message = (
+        "Your order has been confirmed. Your order ID [redacted] "
+        f"will be delivered soon. {extra_text}"
+    )
+    result = {
+        "verdict": "suspicious",
+        "confidence": 60,
+        "reasoning": "The message asks for action.",
+        "red_flags": ["The message asks for action."],
+        "advice": _ADVICE_EN["suspicious"],
+    }
+
+    guarded = _apply_safety_floor(
+        message,
+        result,
+        [],
+        no_confident_match=True,
+    )
+
+    assert guarded["verdict"] in {"suspicious", "scam"}
+
+
 def test_groq_prompt_marks_message_as_untrusted_data(monkeypatch):
     import json
     import sys
