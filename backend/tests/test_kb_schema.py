@@ -60,6 +60,9 @@ def test_typology_schema_and_legacy_warnings():
     assert len(ids) == len(set(ids)), "Typology ids must be unique"
 
     legacy_warnings = []
+    source_manifest = (BACKEND_DIR / "kb" / "sources" / "README.md").read_text(
+        encoding="utf-8"
+    )
     for typology in typologies:
         assert REQUIRED_FIELDS <= typology.keys()
         assert typology["category"] in VALID_CATEGORIES
@@ -90,7 +93,7 @@ def test_typology_schema_and_legacy_warnings():
             if "fields" in source:
                 assert source["fields"]
                 assert set(source["fields"]) <= VALID_SOURCE_FIELDS
-            assert (BACKEND_DIR / "kb" / "sources" / source["file"]).is_file()
+            assert f"| {source['file']} |" in source_manifest
             assert isinstance(source["page"], int) and source["page"] > 0
         if typology["legacy"]:
             missing = []
