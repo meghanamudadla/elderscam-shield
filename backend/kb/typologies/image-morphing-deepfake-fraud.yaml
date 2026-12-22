@@ -5,11 +5,11 @@ tactics:
 - Use image-morphing or deepfake tools to create fake videos or photographs from images available on social media or job-application sites.
 - Use altered images to create fake profiles or to blackmail victims.
 signals:
-- Threats to publish altered images or videos, or demands linked to such material.
+- A morphed image or video is used to blackmail a victim.
 - A fake profile using a victim's altered image.
 never_does: []
 advice:
-- Limit personal images and information shared on social media and enable privacy and multi-factor authentication settings.
+- Avoid sharing personal pictures or content on social media and enable privacy and multi-factor authentication settings.
 - Report fake profiles or objectionable posts to the platform and law-enforcement agencies.
 - Preserve evidence and screenshots and seek help from trusted family or friends.
 report_to:
