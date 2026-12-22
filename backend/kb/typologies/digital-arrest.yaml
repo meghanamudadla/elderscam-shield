@@ -1,0 +1,19 @@
+id: digital-arrest
+name: Digital Arrest
+category: scam
+tactics: []
+signals: []
+never_does: []
+advice: []
+report_to: []
+last_reviewed: null
+sources: []
+legacy: true
+examples:
+- text: This is an officer from CBI. A parcel containing drugs was found in your name. You are under digital
+    arrest. Stay on this video call, do not hang up, do not tell your family. Pay the fine immediately
+    or a warrant will be issued and you will be arrested.
+  language: en
+  channel: unspecified
+  origin: human
+  status: reviewed

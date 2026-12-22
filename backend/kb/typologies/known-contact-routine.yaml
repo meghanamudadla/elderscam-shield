@@ -1,0 +1,18 @@
+id: known-contact-routine
+name: Known Contact Routine
+category: legitimate
+tactics: []
+signals: []
+never_does: []
+advice: []
+report_to: []
+last_reviewed: null
+sources: []
+legacy: true
+examples:
+- text: Hi, this is Suresh from your office. Reminder that the team meeting is at 4 pm tomorrow in the
+    conference room. Let me know if you can make it. Nothing urgent, just a routine update.
+  language: en
+  channel: unspecified
+  origin: human
+  status: reviewed

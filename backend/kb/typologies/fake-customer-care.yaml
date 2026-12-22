@@ -1,0 +1,18 @@
+id: fake-customer-care
+name: Fake Customer Care
+category: scam
+tactics: []
+signals: []
+never_does: []
+advice: []
+report_to: []
+last_reviewed: null
+sources: []
+legacy: true
+examples:
+- text: Dear customer, your electricity bill payment failed. Call our toll free number 1800-XXX-XXXX or
+    download our customer care app from this link to pay the pending amount and avoid disconnection.
+  language: en
+  channel: unspecified
+  origin: human
+  status: reviewed

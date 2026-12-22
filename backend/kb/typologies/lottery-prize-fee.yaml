@@ -1,0 +1,18 @@
+id: lottery-prize-fee
+name: Lottery Prize Fee
+category: scam
+tactics: []
+signals: []
+never_does: []
+advice: []
+report_to: []
+last_reviewed: null
+sources: []
+legacy: true
+examples:
+- text: Congratulations! You have won a lottery prize of 25 lakh rupees. To receive your prize, pay a
+    small processing fee and taxes first. Send money now to claim your winnings before the deadline.
+  language: en
+  channel: unspecified
+  origin: human
+  status: reviewed

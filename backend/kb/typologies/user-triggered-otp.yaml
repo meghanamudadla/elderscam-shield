@@ -1,0 +1,18 @@
+id: user-triggered-otp
+name: User Triggered Otp
+category: legitimate
+tactics: []
+signals: []
+never_does: []
+advice: []
+report_to: []
+last_reviewed: null
+sources: []
+legacy: true
+examples:
+- text: OTP 482913 is your one time password for the login you just requested on your own banking app.
+    Do not share this code with anyone. The OTP is valid for 5 minutes only.
+  language: en
+  channel: unspecified
+  origin: human
+  status: reviewed

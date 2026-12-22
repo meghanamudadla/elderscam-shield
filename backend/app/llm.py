@@ -598,6 +598,10 @@ def _safety_floor_signals(message: str) -> list[tuple[str, str]]:
 def _has_positive_safe_evidence(
     message: str, patterns: list[RetrievedPattern]
 ) -> bool:
+    if any(p.status != "reviewed" and p.score >= 0.15 for p in patterns):
+        return False
+    if patterns and patterns[0].status != "reviewed":
+        return False
     if patterns and patterns[0].category == "safe" and patterns[0].score >= 0.15:
         return True
     has_conversational_evidence = re.search(
@@ -693,7 +697,9 @@ def _groq_verdict(message: str, patterns: list[RetrievedPattern],
 
     client = Groq(api_key=os.environ["GROQ_API_KEY"])
 
-    pattern_lines = "\n".join(f"- [{p.category}] {p.text}" for p in patterns)
+    pattern_lines = "\n".join(
+        f"- [{p.category}] {p.text}" for p in patterns if p.status == "reviewed"
+    )
     system_prompt = SYSTEM_TEMPLATE.format(pattern_lines=pattern_lines)
 
     # If web search found this phone number in scam reports, inject strong
@@ -779,6 +785,8 @@ def _mock_score(message: str, patterns: list[RetrievedPattern]) -> tuple:
             verdict, base_conf = "scam", 55
         else:
             verdict, base_conf = "suspicious", 40
+    elif top.status != "reviewed":
+        verdict, base_conf = "suspicious", 40
     else:  # top pattern is safe
         if len(hits) >= 2:
             verdict, base_conf = "suspicious", 45

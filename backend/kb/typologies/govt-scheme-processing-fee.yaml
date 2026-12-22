@@ -1,0 +1,18 @@
+id: govt-scheme-processing-fee
+name: Govt Scheme Processing Fee
+category: scam
+tactics: []
+signals: []
+never_does: []
+advice: []
+report_to: []
+last_reviewed: null
+sources: []
+legacy: true
+examples:
+- text: You are eligible for the PM Modi government scheme subsidy of 50,000 rupees. Pay a one-time processing
+    fee of 2,000 rupees to release your subsidy. Provide your Aadhaar and bank details now.
+  language: en
+  channel: unspecified
+  origin: human
+  status: reviewed

@@ -1,0 +1,18 @@
+id: routine-bill
+name: Routine Bill
+category: legitimate
+tactics: []
+signals: []
+never_does: []
+advice: []
+report_to: []
+last_reviewed: null
+sources: []
+legacy: true
+examples:
+- text: Your mobile bill of 299 rupees has been generated. Please pay the amount before the due date through
+    the official app to avoid disconnection of service.
+  language: en
+  channel: unspecified
+  origin: human
+  status: reviewed

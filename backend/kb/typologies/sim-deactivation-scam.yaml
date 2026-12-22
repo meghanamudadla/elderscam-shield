@@ -1,0 +1,18 @@
+id: sim-deactivation-scam
+name: Sim Deactivation Scam
+category: scam
+tactics: []
+signals: []
+never_does: []
+advice: []
+report_to: []
+last_reviewed: null
+sources: []
+legacy: true
+examples:
+- text: Your SIM card will be deactivated today because your KYC is incomplete. Call this number or click
+    the link immediately to keep your phone line active.
+  language: en
+  channel: unspecified
+  origin: human
+  status: reviewed

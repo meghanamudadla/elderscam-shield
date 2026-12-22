@@ -1,0 +1,18 @@
+id: fake-bank-official-call
+name: Fake Bank Official Call
+category: scam
+tactics: []
+signals: []
+never_does: []
+advice: []
+report_to: []
+last_reviewed: null
+sources: []
+legacy: true
+examples:
+- text: I am calling from your bank. Your account is at risk, so transfer your savings to this safe account
+    immediately to protect your money.
+  language: en
+  channel: unspecified
+  origin: human
+  status: reviewed

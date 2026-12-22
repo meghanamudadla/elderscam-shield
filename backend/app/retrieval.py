@@ -19,6 +19,8 @@ class RetrievedPattern:
     category: str
     text: str
     score: float
+    status: str = "reviewed"
+    origin: str = "human"
 
 
 class SimpleRetriever:
@@ -51,6 +53,8 @@ class SimpleRetriever:
                     category=p["category"],
                     text=p["text"],
                     score=float(score),
+                    status=p.get("status", "reviewed"),
+                    origin=p.get("origin", "human"),
                 )
                 for p, score in zip(self.patterns, scores)
             ),

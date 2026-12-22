@@ -1,0 +1,19 @@
+id: vishing-bank-tax-official
+name: Vishing Bank Tax Official
+category: scam
+tactics: []
+signals: []
+never_does: []
+advice: []
+report_to: []
+last_reviewed: null
+sources: []
+legacy: true
+examples:
+- text: Hello, I am calling from your bank and from the income tax department. Your PAN and account are
+    under scrutiny for money laundering. To avoid your account being seized, verify your OTP and transfer
+    your balance to the RBI settlement account now.
+  language: en
+  channel: unspecified
+  origin: human
+  status: reviewed

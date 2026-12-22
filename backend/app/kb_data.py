@@ -1,0 +1,146 @@
+"""Loading, validating, and flattening the YAML knowledge base."""
+
+from __future__ import annotations
+
+from datetime import date
+from pathlib import Path
+from typing import Any
+
+import yaml
+
+
+BACKEND_DIR = Path(__file__).resolve().parents[1]
+TYPOLOGY_DIR = BACKEND_DIR / "kb" / "typologies"
+SOURCE_DIR = BACKEND_DIR / "kb" / "sources"
+
+REQUIRED_FIELDS = {
+    "id",
+    "name",
+    "category",
+    "tactics",
+    "signals",
+    "never_does",
+    "advice",
+    "report_to",
+    "last_reviewed",
+    "sources",
+    "examples",
+    "legacy",
+}
+VALID_CATEGORIES = {"scam", "legitimate"}
+VALID_LANGUAGES = {"en", "te"}
+VALID_CHANNELS = {"sms", "whatsapp", "call_transcript", "email", "unspecified"}
+VALID_ORIGINS = {"official", "human", "llm_draft", "template", "community"}
+VALID_STATUSES = {"reviewed", "provisional"}
+REQUIRED_EXAMPLE_FIELDS = {"text", "language", "channel", "origin", "status"}
+
+
+def validate_typologies(typologies: list[dict[str, Any]]) -> None:
+    ids: set[str] = set()
+    for typology in typologies:
+        missing_fields = REQUIRED_FIELDS - typology.keys()
+        if missing_fields:
+            raise ValueError(
+                f"Typology is missing required fields: {', '.join(sorted(missing_fields))}"
+            )
+
+        typology_id = typology["id"]
+        if not isinstance(typology_id, str) or not typology_id:
+            raise ValueError("Typology id must be a non-empty string")
+        if typology_id in ids:
+            raise ValueError(f"Duplicate typology id: {typology_id}")
+        ids.add(typology_id)
+
+        if typology["category"] not in VALID_CATEGORIES:
+            raise ValueError(f"{typology_id}: invalid category {typology['category']!r}")
+        if not isinstance(typology["legacy"], bool):
+            raise ValueError(f"{typology_id}: legacy must be a boolean")
+        if typology["last_reviewed"] is not None:
+            try:
+                date.fromisoformat(typology["last_reviewed"])
+            except (TypeError, ValueError) as exc:
+                raise ValueError(f"{typology_id}: last_reviewed must be an ISO date or null") from exc
+
+        for field in ("tactics", "signals", "never_does", "advice", "report_to", "sources", "examples"):
+            if not isinstance(typology[field], list):
+                raise ValueError(f"{typology_id}: {field} must be a list")
+
+        for source in typology["sources"]:
+            if not isinstance(source, dict) or not {"file", "page"} <= source.keys():
+                raise ValueError(f"{typology_id}: each source needs a file and page")
+            if (
+                not isinstance(source["file"], str)
+                or not source["file"]
+                or not isinstance(source["page"], int)
+                or source["page"] < 1
+            ):
+                raise ValueError(f"{typology_id}: invalid source file or page")
+
+        languages: set[str] = set()
+        for example in typology["examples"]:
+            if not isinstance(example, dict) or not REQUIRED_EXAMPLE_FIELDS <= example.keys():
+                raise ValueError(f"{typology_id}: example is missing required fields")
+            if not isinstance(example["text"], str) or not example["text"].strip():
+                raise ValueError(f"{typology_id}: example text must be non-empty")
+            if example["language"] not in VALID_LANGUAGES:
+                raise ValueError(f"{typology_id}: invalid language {example['language']!r}")
+            if example["channel"] not in VALID_CHANNELS:
+                raise ValueError(f"{typology_id}: invalid channel {example['channel']!r}")
+            if example["origin"] not in VALID_ORIGINS:
+                raise ValueError(f"{typology_id}: invalid origin {example['origin']!r}")
+            if example["status"] not in VALID_STATUSES:
+                raise ValueError(f"{typology_id}: invalid status {example['status']!r}")
+            languages.add(example["language"])
+
+        if not typology["legacy"]:
+            if not typology["sources"]:
+                raise ValueError(f"{typology_id}: non-legacy typology needs a source")
+            if not VALID_LANGUAGES <= languages:
+                raise ValueError(f"{typology_id}: non-legacy typology needs en and te examples")
+            for source in typology["sources"]:
+                if not (SOURCE_DIR / source["file"]).is_file():
+                    raise ValueError(f"{typology_id}: source file not found: {source['file']}")
+
+
+def load_typologies() -> list[dict[str, Any]]:
+    typologies = []
+    for path in sorted(TYPOLOGY_DIR.glob("*.yaml")):
+        typology = yaml.safe_load(path.read_text(encoding="utf-8"))
+        if not isinstance(typology, dict):
+            raise ValueError(f"{path}: expected a YAML mapping")
+        typologies.append(typology)
+    if not typologies:
+        raise ValueError(f"No typology YAML files found under {TYPOLOGY_DIR}")
+    validate_typologies(typologies)
+    return typologies
+
+
+def legacy_warnings(typologies: list[dict[str, Any]]) -> list[str]:
+    warnings = []
+    for typology in typologies:
+        if not typology["legacy"]:
+            continue
+        missing = []
+        if not typology["sources"]:
+            missing.append("sources")
+        if not any(example["language"] == "te" for example in typology["examples"]):
+            missing.append("Telugu examples")
+        if missing:
+            warnings.append(f"{typology['id']}: missing {', '.join(missing)}")
+    return warnings
+
+
+def patterns_from_typologies(typologies: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    return [
+        {
+            "id": typology["id"],
+            "category": "safe" if typology["category"] == "legitimate" else "scam",
+            "text": example["text"],
+            "status": example["status"],
+            "origin": example["origin"],
+            "language": example["language"],
+            "channel": example["channel"],
+        }
+        for typology in typologies
+        for example in typology["examples"]
+    ]

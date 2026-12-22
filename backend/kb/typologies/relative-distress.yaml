@@ -1,0 +1,18 @@
+id: relative-distress
+name: Relative Distress
+category: scam
+tactics: []
+signals: []
+never_does: []
+advice: []
+report_to: []
+last_reviewed: null
+sources: []
+legacy: true
+examples:
+- text: Hello father, this is your son. I am in big trouble, I had an accident and need money immediately
+    for hospital. Do not tell anyone at home. Send 50,000 rupees to this account right now.
+  language: en
+  channel: unspecified
+  origin: human
+  status: reviewed
