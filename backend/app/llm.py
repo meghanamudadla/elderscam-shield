@@ -43,6 +43,7 @@ from dotenv import load_dotenv
 load_dotenv()
 
 from .retrieval import RetrievedPattern
+from .signal_matching import match_signals
 from .translate import TranslationError, translate_verdict_payload
 
 logger = logging.getLogger(__name__)
@@ -528,7 +529,9 @@ def _drop_fragments(result: dict) -> dict:
     return result
 
 
-def _safety_floor_signals(message: str) -> list[tuple[str, str]]:
+def _safety_floor_signals(
+    message: str, language: str = "en"
+) -> list[tuple[str, str]]:
     lowered = message.lower()
     signals: list[tuple[str, str]] = []
 
@@ -592,6 +595,36 @@ def _safety_floor_signals(message: str) -> list[tuple[str, str]]:
     if re.search(r"(?:ఖాతా\s*మూసివేయబడుతుంది|ఖాతా\s*బ్లాక్)", message):
         signals.append(("suspicious", "The message threatens to close or block your account."))
 
+    matched = match_signals(message, language)
+    high_signal_ids = {
+        signal["id"] for signal in matched if signal["weight"] == "high"
+    }
+    if len(high_signal_ids) >= 2:
+        signals.append(
+            ("scam", "Multiple high-risk detection signals appear in this message.")
+        )
+    elif any(
+        signal["id"]
+        in {
+            "otp_request",
+            "upi_pin_request",
+            "remote_access_app",
+            "qr_or_collect_to_receive_money",
+        }
+        for signal in matched
+    ):
+        signals.append(
+            ("suspicious", "A high-risk credential, access, or payment signal was detected.")
+        )
+    elif any(
+        signal["status"] == "provisional"
+        and signal["weight"] in {"medium", "high"}
+        for signal in matched
+    ):
+        signals.append(
+            ("suspicious", "A provisional detection signal raised the risk.")
+        )
+
     return signals
 
 
@@ -625,12 +658,18 @@ def _apply_safety_floor(
     result: dict,
     patterns: list[RetrievedPattern],
     no_confident_match: bool,
+    language: str = "en",
 ) -> dict:
     result = dict(result)
-    signals = _safety_floor_signals(message)
+    signals = _safety_floor_signals(message, language)
 
     if signals:
-        verdict = "scam" if any(level == "scam" for level, _ in signals) else "suspicious"
+        verdict = (
+            "scam"
+            if result["verdict"] == "scam"
+            or any(level == "scam" for level, _ in signals)
+            else "suspicious"
+        )
         result["verdict"] = verdict
         result["confidence"] = max(result["confidence"], 80 if verdict == "scam" else 60)
         result["reasoning"] = " ".join(text for _, text in signals)
@@ -895,15 +934,15 @@ def get_verdict(message: str, patterns: list[RetrievedPattern],
     dropped BEFORE translation; emptied lists get a default phrase, which is
     then translated along with everything else.
 
-    Rate-limit safeguard: the final English verdict (post fragment-filtering,
-    pre translation) is cached by (message, matched pattern ids). Scam texts
-    circulate verbatim, so repeats are answered from cache without hitting
-    the LLM — the main defence against free-tier 429s, on top of the one
-    retry inside _groq_verdict.
+    Rate-limit safeguard: the final verdict (post fragment-filtering, pre
+    translation) is cached by message, matched pattern ids, evidence state,
+    provider state, and language. Scam texts circulate verbatim, so repeats
+    are answered from cache without hitting the LLM — the main defence
+    against free-tier 429s, on top of the one retry inside _groq_verdict.
     """
     has_web = bool(web_findings)
     use_ai = bool(os.environ.get("GROQ_API_KEY"))
-    cache_key = (message, tuple(p.id for p in patterns), has_web, use_ai)
+    cache_key = (message, tuple(p.id for p in patterns), has_web, use_ai, language)
     with _VERDICT_CACHE_LOCK:
         cached = _VERDICT_CACHE.get(cache_key)
     if cached is None:
@@ -923,7 +962,11 @@ def get_verdict(message: str, patterns: list[RetrievedPattern],
 
         no_confident_match = not patterns or max(p.score for p in patterns) <= 0
         result = _apply_safety_floor(
-            message, result, patterns, no_confident_match=no_confident_match
+            message,
+            result,
+            patterns,
+            no_confident_match=no_confident_match,
+            language=language,
         )
         result["source"] = source
         result = _drop_fragments(result)
@@ -938,8 +981,8 @@ def get_verdict(message: str, patterns: list[RetrievedPattern],
     if language == "te":
         # Second-level cache keyed by (message, pattern ids, language): stores
         # the POST-translation verdict so repeat Telugu analyses cost zero
-        # translator requests (the English _VERDICT_CACHE above stays
-        # language-neutral because translation depends on the requested lang).
+        # translator requests. The verdict cache includes the requested
+        # language because signal matching is language-dependent.
         translated_key = (
             message,
             tuple(p.id for p in patterns),

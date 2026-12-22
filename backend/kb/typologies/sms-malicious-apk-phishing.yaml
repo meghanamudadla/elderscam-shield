@@ -55,5 +55,9 @@ evidence:
   page: 32
   excerpt: "Call 1930 immediately"
 legacy: false
+required:
+- apk_or_unknown_app_install
+supporting:
+- suspicious_short_link
 examples_pending: true
 examples: []

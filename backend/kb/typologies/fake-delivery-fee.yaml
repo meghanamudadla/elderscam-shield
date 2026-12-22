@@ -9,6 +9,10 @@ report_to: []
 last_reviewed: null
 sources: []
 legacy: true
+required:
+- advance_fee
+supporting:
+- payment_demand
 examples:
 - text: Your courier package from Amazon is stuck at the depot because of an unpaid delivery fee of 2
     rupees. Click this link and pay the fee to reschedule your delivery, otherwise the parcel will be

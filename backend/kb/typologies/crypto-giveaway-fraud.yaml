@@ -17,5 +17,9 @@ evidence:
   page: 23
   excerpt: "CASE 10 : CRYPTO RELATED & GIVEAWAY FRAUDS"
 legacy: false
+required:
+- prize_or_lottery_claim
+supporting:
+- guaranteed_returns
 examples_pending: true
 examples: []

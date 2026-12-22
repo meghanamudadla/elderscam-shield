@@ -12,6 +12,7 @@ BACKEND_DIR = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(BACKEND_DIR))
 
 from app.kb_data import load_typologies  # noqa: E402
+from app.signal_matching import load_signal_catalog  # noqa: E402
 
 
 LANGUAGES = ("en", "te")
@@ -70,6 +71,26 @@ def print_stats(typologies: list[dict[str, Any]]) -> None:
     for trust_tier, count in sorted(trust_counts.items()):
         if trust_tier not in TRUST_TIERS:
             print(f"  {trust_tier}: {count}")
+
+    signals = load_signal_catalog()
+    signal_status_counts = Counter(signal["status"] for signal in signals)
+    signal_weight_counts = Counter(signal["weight"] for signal in signals)
+    signal_phrase_counts = Counter(
+        language
+        for signal in signals
+        for language, phrases in signal["phrases"].items()
+        for _ in phrases
+    )
+    print("Signals:")
+    print(f"  total: {len(signals)}")
+    for status in ("reviewed", "provisional"):
+        print(f"  {status}: {signal_status_counts[status]}")
+    print("Signal phrases per language:")
+    for language in LANGUAGES:
+        print(f"  {language}: {signal_phrase_counts[language]}")
+    print("Signals per weight:")
+    for weight in ("low", "medium", "high"):
+        print(f"  {weight}: {signal_weight_counts[weight]}")
 
 
 if __name__ == "__main__":

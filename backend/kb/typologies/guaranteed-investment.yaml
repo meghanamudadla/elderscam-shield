@@ -57,6 +57,10 @@ evidence:
   page: 8
   excerpt: "To report any cyber crime incident call 1930"
 legacy: true
+required:
+- guaranteed_returns
+supporting:
+- urgency_deadline
 examples:
 - text: Guaranteed returns of 20% every month! Invest in our stock market trading scheme and double your
     money in 90 days. Limited slots, deposit your money today through this app link to get started.

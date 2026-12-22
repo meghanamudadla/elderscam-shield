@@ -39,5 +39,9 @@ evidence:
   page: 32
   excerpt: "Call 1930 immediately"
 legacy: false
+required:
+- blackmail_or_exposure_threat
+supporting:
+- secrecy_request
 examples_pending: true
 examples: []

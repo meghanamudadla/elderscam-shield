@@ -59,6 +59,10 @@ evidence:
   excerpt: "To report any cyber crime incident call 1930"
 legacy: true
 legacy: true
+required:
+- arrest_or_legal_threat
+supporting:
+- authority_impersonation
 examples:
 - text: This is an officer from CBI. A parcel containing drugs was found in your name. You are under digital
     arrest. Stay on this video call, do not hang up, do not tell your family. Pay the fine immediately

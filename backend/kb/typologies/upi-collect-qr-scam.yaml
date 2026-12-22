@@ -67,6 +67,10 @@ evidence:
   page: 1
   excerpt: "Report it through Chakshu on the Sanchar Saathi portal"
 legacy: true
+required:
+- qr_or_collect_to_receive_money
+supporting:
+- upi_pin_request
 examples:
 - text: Scan this QR code or approve the UPI collect request to receive your cashback, refund, or prize.
     Enter your UPI PIN to accept the payment.

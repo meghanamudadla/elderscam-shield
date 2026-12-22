@@ -9,6 +9,10 @@ report_to: []
 last_reviewed: null
 sources: []
 legacy: true
+required:
+- user_requested_otp
+supporting:
+- otp_request
 examples:
 - text: OTP 482913 is your one time password for the login you just requested on your own banking app.
     Do not share this code with anyone. The OTP is valid for 5 minutes only.

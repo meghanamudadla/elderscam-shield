@@ -46,6 +46,10 @@ evidence:
   page: 14
   excerpt: "To report any cyber crime incident call 1930"
 legacy: true
+required:
+- authority_impersonation
+supporting:
+- account_block_threat
 examples:
 - text: I am calling from your bank. Your account is at risk, so transfer your savings to this safe account
     immediately to protect your money.

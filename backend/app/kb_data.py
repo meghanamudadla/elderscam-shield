@@ -8,6 +8,8 @@ from typing import Any
 
 import yaml
 
+from .signal_matching import load_signal_catalog
+
 
 BACKEND_DIR = Path(__file__).resolve().parents[1]
 TYPOLOGY_DIR = BACKEND_DIR / "kb" / "typologies"
@@ -160,7 +162,31 @@ def load_typologies() -> list[dict[str, Any]]:
     if not typologies:
         raise ValueError(f"No typology YAML files found under {TYPOLOGY_DIR}")
     validate_typologies(typologies)
+    validate_signal_links(typologies)
     return typologies
+
+
+def validate_signal_links(typologies: list[dict[str, Any]]) -> None:
+    signal_ids = {signal["id"] for signal in load_signal_catalog()}
+    for typology in typologies:
+        typology_id = typology["id"]
+        required = typology.get("required")
+        supporting = typology.get("supporting")
+        if not isinstance(required, list) or not isinstance(supporting, list):
+            raise ValueError(f"{typology_id}: required and supporting signal lists are required")
+        if any(
+            not isinstance(signal_id, str)
+            for signal_id in required + supporting
+        ):
+            raise ValueError(f"{typology_id}: signal links must be strings")
+        links = required + supporting
+        if len(set(links)) < 2:
+            raise ValueError(f"{typology_id}: at least two signal links are required")
+        unknown = set(links) - signal_ids
+        if unknown:
+            raise ValueError(
+                f"{typology_id}: unknown signal ids: {', '.join(sorted(unknown))}"
+            )
 
 
 def legacy_warnings(typologies: list[dict[str, Any]]) -> list[str]:

@@ -9,6 +9,10 @@ report_to: []
 last_reviewed: null
 sources: []
 legacy: true
+required:
+- service_disconnection_threat
+supporting:
+- urgency_deadline
 examples:
 - text: Your electricity connection will be disconnected tonight because your bill is unpaid. Pay immediately
     through this link or call our officer.

@@ -9,6 +9,10 @@ report_to: []
 last_reviewed: null
 sources: []
 legacy: true
+required:
+- family_emergency_money_request
+supporting:
+- secrecy_request
 examples:
 - text: Hello father, this is your son. I am in big trouble, I had an accident and need money immediately
     for hospital. Do not tell anyone at home. Send 50,000 rupees to this account right now.

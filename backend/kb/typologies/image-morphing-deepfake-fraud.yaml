@@ -53,5 +53,9 @@ evidence:
   page: 16
   excerpt: "To report any cyber crime incident call 1930"
 legacy: false
+required:
+- blackmail_or_exposure_threat
+supporting:
+- payment_demand
 examples_pending: true
 examples: []

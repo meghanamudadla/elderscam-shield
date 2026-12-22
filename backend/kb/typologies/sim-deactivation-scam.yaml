@@ -66,6 +66,10 @@ evidence:
   page: 1
   excerpt: "report suspected fraudulent communications through the Chakshu facility"
 legacy: true
+required:
+- number_disconnection_threat
+supporting:
+- authority_impersonation
 examples:
 - text: Your SIM card will be deactivated today because your KYC is incomplete. Call this number or click
     the link immediately to keep your phone line active.

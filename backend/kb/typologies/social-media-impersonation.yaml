@@ -52,5 +52,9 @@ evidence:
   page: 32
   excerpt: "Call 1930 immediately"
 legacy: false
+required:
+- authority_impersonation
+supporting:
+- payment_demand
 examples_pending: true
 examples: []

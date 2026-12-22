@@ -64,5 +64,9 @@ evidence:
   page: 12
   excerpt: "To report any cyber crime incident call 1930"
 legacy: false
+required:
+- qr_or_collect_to_receive_money
+supporting:
+- upi_pin_request
 examples_pending: true
 examples: []

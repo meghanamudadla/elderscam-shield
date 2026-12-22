@@ -62,6 +62,10 @@ evidence:
   page: 14
   excerpt: "To report any cyber crime incident call 1930"
 legacy: true
+required:
+- account_block_threat
+supporting:
+- apk_or_unknown_app_install
 examples:
 - text: Your bank account will be blocked in 24 hours. Your KYC has expired. Click this link immediately
     to update your KYC details and avoid penalty. Verify your identity now or your account will be frozen.

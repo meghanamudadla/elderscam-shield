@@ -44,6 +44,10 @@ evidence:
   excerpt: "Call 1930 immediately"
 source_quality: low
 legacy: true
+required:
+- prize_or_lottery_claim
+supporting:
+- advance_fee
 examples:
 - text: Congratulations! You have won a lottery prize of 25 lakh rupees. To receive your prize, pay a
     small processing fee and taxes first. Send money now to claim your winnings before the deadline.

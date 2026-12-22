@@ -52,5 +52,9 @@ evidence:
   page: 22
   excerpt: "To report any cyber crime incident call 1930"
 legacy: false
+required:
+- apk_or_unknown_app_install
+supporting:
+- payment_demand
 examples_pending: true
 examples: []

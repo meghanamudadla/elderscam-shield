@@ -38,5 +38,9 @@ evidence:
   page: 32
   excerpt: "File follow-up complaint on"
 legacy: false
+required:
+- family_emergency_money_request
+supporting:
+- secrecy_request
 examples_pending: true
 examples: []

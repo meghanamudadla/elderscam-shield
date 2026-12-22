@@ -9,6 +9,10 @@ report_to: []
 last_reviewed: null
 sources: []
 legacy: true
+required:
+- authority_impersonation
+supporting:
+- suspicious_short_link
 examples:
 - text: Dear customer, your electricity bill payment failed. Call our toll free number 1800-XXX-XXXX or
     download our customer care app from this link to pay the pending amount and avoid disconnection.

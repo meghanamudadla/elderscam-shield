@@ -64,5 +64,9 @@ evidence:
   page: 32
   excerpt: "File follow-up complaint on"
 legacy: false
+required:
+- suspicious_short_link
+supporting:
+- apk_or_unknown_app_install
 examples_pending: true
 examples: []

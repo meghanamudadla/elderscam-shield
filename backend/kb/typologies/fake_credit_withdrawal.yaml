@@ -9,6 +9,10 @@ report_to: []
 last_reviewed: null
 sources: []
 legacy: true
+required:
+- prize_or_lottery_claim
+supporting:
+- urgency_deadline
 examples:
 - text: A message claiming an amount of money has already been credited to your account, urging you to
     'withdraw', 'claim', or 'proceed' before a short deadline (e.g. 'before 9PM', 'within 24 hours') via

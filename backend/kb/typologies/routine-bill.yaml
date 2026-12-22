@@ -9,6 +9,10 @@ report_to: []
 last_reviewed: null
 sources: []
 legacy: true
+required:
+- routine_bill_notice
+supporting:
+- service_disconnection_threat
 examples:
 - text: Your mobile bill of 299 rupees has been generated. Please pay the amount before the due date through
     the official app to avoid disconnection of service.

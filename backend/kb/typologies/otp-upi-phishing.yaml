@@ -74,6 +74,10 @@ evidence:
   page: 1
   excerpt: "call 1930 or report at"
 legacy: true
+required:
+- otp_request
+supporting:
+- upi_pin_request
 examples:
 - text: Your UPI transaction is pending. Share your OTP, UPI PIN or card CVV with our customer care executive
     to complete the refund. Never share with anyone, but we need it now to reverse the debit.

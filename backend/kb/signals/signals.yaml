@@ -1,0 +1,331 @@
+signals:
+- id: otp_request
+  name: OTP request
+  description: Requests to disclose a one-time authentication code.
+  phrases:
+    en:
+    - tell me your OTP
+    - share your OTP now
+    - provide your one-time code
+    te:
+    - మీ ఓటీపీ చెప్పండి
+    - ఓటీపీ పంచుకోండి
+    - వన్ టైమ్ కోడ్ పంపండి
+  weight: high
+  status: provisional
+- id: upi_pin_request
+  name: UPI PIN request
+  description: Requests to enter or disclose a payment PIN to receive money.
+  phrases:
+    en:
+    - enter your UPI PIN
+    - share your UPI PIN
+    - PIN to receive money
+    te:
+    - యూపీఐ పిన్ చెప్పండి
+    - డబ్బు పొందేందుకు పిన్
+    - యూపీఐ పిన్ నమోదు చేయండి
+  weight: high
+  status: provisional
+- id: remote_access_app
+  name: Remote-access app
+  description: Requests to install a remote-control app or disclose its access code.
+  phrases:
+    en:
+    - install remote access app
+    - share remote access code
+    - enable remote control
+    te:
+    - రిమోట్ యాక్సెస్ యాప్
+    - దూర నియంత్రణ యాప్ ఇన్‌స్టాల్
+    - యాక్సెస్ కోడ్ పంచుకోండి
+  weight: high
+  status: provisional
+- id: qr_or_collect_to_receive_money
+  name: QR or collect request to receive money
+  description: Presents a QR code or collect request as a way to receive funds.
+  phrases:
+    en:
+    - scan QR to receive money
+    - approve collect to receive refund
+    - QR code for cashback
+    te:
+    - డబ్బు పొందేందుకు క్యూఆర్ స్కాన్
+    - రిఫండ్ కోసం క్యూఆర్ కోడ్
+    - నగదు పొందేందుకు అభ్యర్థన ఆమోదం
+  weight: high
+  status: provisional
+- id: arrest_or_legal_threat
+  name: Arrest or legal threat
+  description: Threatens arrest, a warrant, or legal action.
+  phrases:
+    en:
+    - digital arrest
+    - arrest warrant issued
+    - face legal action
+    te:
+    - డిజిటల్ అరెస్టు
+    - అరెస్టు వారెంట్ జారీ
+    - చట్టపరమైన చర్య ఎదుర్కొండి
+  weight: high
+  status: provisional
+- id: authority_impersonation
+  name: Authority impersonation
+  description: Claims to represent an authority or organization.
+  phrases:
+    en:
+    - claiming to be police
+    - posing as an official
+    - from the tax department
+    te:
+    - పోలీసు అధికారిగా నటించడం
+    - ప్రభుత్వ అధికారినని చెప్పడం
+    - పన్నుల శాఖ నుంచి అని
+  weight: high
+  status: provisional
+- id: account_block_threat
+  name: Account-block threat
+  description: Threatens account suspension or blockage.
+  phrases:
+    en:
+    - account will be blocked
+    - KYC account blockage
+    - bank account frozen
+    te:
+    - ఖాతా నిలిపివేయబడుతుంది
+    - కేవైసీ ఖాతా నిలుపుదల
+    - బ్యాంకు ఖాతా నిలిచిపోతుంది
+  weight: medium
+  status: provisional
+- id: urgency_deadline
+  name: Urgency deadline
+  description: Pressures the recipient with an imminent deadline.
+  phrases:
+    en:
+    - act before deadline
+    - expires tonight
+    - within twenty four hours
+    te:
+    - గడువుకు ముందే చర్య
+    - ఈ రాత్రి ముగుస్తుంది
+    - ఇరవై నాలుగు గంటల్లో
+  weight: medium
+  status: provisional
+- id: payment_demand
+  name: Payment demand
+  description: Demands an immediate payment or transfer.
+  phrases:
+    en:
+    - pay the fee
+    - send payment immediately
+    - transfer money now
+    te:
+    - రుసుము చెల్లించండి
+    - వెంటనే డబ్బు పంపండి
+    - మొత్తం బదిలీ చేయండి
+  weight: high
+  status: provisional
+- id: advance_fee
+  name: Advance fee
+  description: Requests a fee before a promised job, prize, or service.
+  phrases:
+    en:
+    - registration fee required
+    - training fee upfront
+    - processing fee first
+    te:
+    - నమోదు రుసుము ముందుగా
+    - శిక్షణ రుసుము ముందుగా
+    - ప్రాసెసింగ్ రుసుము ముందుగా
+  weight: medium
+  status: provisional
+- id: prize_or_lottery_claim
+  name: Prize or lottery claim
+  description: Claims an unexpected prize, lottery, or giveaway.
+  phrases:
+    en:
+    - won a lottery
+    - claim your prize now
+    - free prize claim
+    te:
+    - లాటరీ బహుమతి గెలిచారు
+    - బహుమతి ఇప్పుడే పొందండి
+    - ఉచిత బహుమతి క్లెయిమ్
+  weight: medium
+  status: provisional
+- id: job_or_task_earning_offer
+  name: Job or task earning offer
+  description: Offers earnings for a job, task, or online activity.
+  phrases:
+    en:
+    - online earning opportunity
+    - part time task work
+    - high commission job
+    te:
+    - ఆన్‌లైన్ ఆదాయ అవకాశం
+    - పార్ట్ టైమ్ పని ఆఫర్
+    - అధిక కమిషన్ ఉద్యోగం
+  weight: medium
+  status: provisional
+- id: guaranteed_returns
+  name: Guaranteed returns
+  description: Promises unusually high or guaranteed investment returns.
+  phrases:
+    en:
+    - guaranteed high returns
+    - double your investment
+    - risk free profit
+    te:
+    - హామీ అధిక రాబడి
+    - పెట్టుబడి రెట్టింపు లాభం
+    - ప్రమాదం లేని లాభం
+  weight: medium
+  status: provisional
+- id: apk_or_unknown_app_install
+  name: APK or unknown app installation
+  description: Requests installation of an unknown app or APK.
+  phrases:
+    en:
+    - install unknown app
+    - download APK file
+    - unverified app installation
+    te:
+    - తెలియని యాప్ ఇన్‌స్టాల్
+    - ఏపీకే ఫైల్ డౌన్‌లోడ్
+    - ధృవీకరించని యాప్ ఇన్‌స్టాల్
+  weight: medium
+  status: provisional
+- id: suspicious_short_link
+  name: Suspicious short link
+  description: Directs the recipient to an unfamiliar or shortened link.
+  phrases:
+    en:
+    - short link received
+    - click shortened link
+    - unknown link redirect
+    te:
+    - చిన్న లింక్ అందింది
+    - కుదించిన లింక్ క్లిక్
+    - తెలియని లింక్ దారి మళ్లింపు
+  weight: medium
+  status: provisional
+- id: family_emergency_money_request
+  name: Family emergency money request
+  description: Requests money for an alleged family emergency.
+  phrases:
+    en:
+    - family emergency money
+    - relative needs money urgently
+    - emergency cash for family
+    te:
+    - కుటుంబ అత్యవసర డబ్బు
+    - బంధువుకు వెంటనే డబ్బు
+    - కుటుంబానికి అత్యవసర నగదు
+  weight: high
+  status: provisional
+- id: secrecy_request
+  name: Secrecy request
+  description: Tells the recipient to conceal the interaction from others.
+  phrases:
+    en:
+    - do not tell anyone
+    - keep this confidential
+    - do not inform family
+    te:
+    - ఎవరికీ చెప్పవద్దు
+    - రహస్యంగా ఉంచండి
+    - కుటుంబానికి చెప్పవద్దు
+  weight: medium
+  status: provisional
+- id: number_disconnection_threat
+  name: Number-disconnection threat
+  description: Threatens disconnection of a phone number or SIM service.
+  phrases:
+    en:
+    - number will be disconnected
+    - SIM service disconnection
+    - phone line deactivated
+    te:
+    - నంబర్ నిలిపివేయబడుతుంది
+    - సిమ్ సేవ నిలిపివేత
+    - ఫోన్ లైన్ నిలిపివేత
+  weight: medium
+  status: provisional
+- id: blackmail_or_exposure_threat
+  name: Blackmail or exposure threat
+  description: Threatens to expose private images or information.
+  phrases:
+    en:
+    - expose private photos
+    - blackmail over personal images
+    - publish altered photographs
+    te:
+    - వ్యక్తిగత చిత్రాలతో బెదిరింపు
+    - ఫోటోలు బయటపెడతామని బెదిరింపు
+    - మార్పు చేసిన చిత్రాలు ప్రచురణ
+  weight: high
+  status: provisional
+- id: service_disconnection_threat
+  name: Service-disconnection threat
+  description: Threatens utility or other service disconnection.
+  phrases:
+    en:
+    - electricity service disconnection
+    - utility will be disconnected
+    - bill payment to avoid outage
+    te:
+    - విద్యుత్ సేవ నిలిపివేత
+    - సేవ నిలిపివేస్తామని హెచ్చరిక
+    - బిల్లు చెల్లించకపోతే నిలిపివేత
+  weight: medium
+  status: provisional
+- id: known_contact_reference
+  name: Known-contact reference
+  description: Refers to an already known contact or conversation.
+  phrases:
+    en:
+    - known contact reminder
+    - familiar sender update
+    te:
+    - తెలిసిన పరిచయస్తుని గుర్తింపు
+    - పరిచయమైన వ్యక్తి సమాచారం
+  weight: low
+  status: provisional
+- id: routine_conversation_reference
+  name: Routine-conversation reference
+  description: Refers to an ordinary meeting or conversation.
+  phrases:
+    en:
+    - routine meeting reminder
+    - ordinary conversation update
+    te:
+    - సాధారణ సమావేశం గుర్తు
+    - సాధారణ సంభాషణ సమాచారం
+  weight: low
+  status: provisional
+- id: routine_bill_notice
+  name: Routine bill notice
+  description: Refers to an ordinary bill or due date.
+  phrases:
+    en:
+    - monthly bill generated
+    - bill due date reminder
+    te:
+    - నెలవారీ బిల్లు రూపొందింది
+    - బిల్లు గడువు తేదీ గుర్తు
+  weight: low
+  status: provisional
+- id: user_requested_otp
+  name: User-requested OTP
+  description: Refers to a login or code the user initiated.
+  phrases:
+    en:
+    - login you requested
+    - requested one time code
+    - self initiated login
+    te:
+    - మీరు కోరిన ప్రవేశ కోడ్
+    - మీరు ప్రారంభించిన లాగిన్
+    - మీ అభ్యర్థనతో వచ్చిన కోడ్
+  weight: low
+  status: provisional

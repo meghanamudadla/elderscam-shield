@@ -9,6 +9,10 @@ report_to: []
 last_reviewed: null
 sources: []
 legacy: true
+required:
+- authority_impersonation
+supporting:
+- arrest_or_legal_threat
 examples:
 - text: Hello, I am calling from your bank and from the income tax department. Your PAN and account are
     under scrutiny for money laundering. To avoid your account being seized, verify your OTP and transfer

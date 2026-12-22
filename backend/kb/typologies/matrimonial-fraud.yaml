@@ -59,5 +59,9 @@ evidence:
   page: 18
   excerpt: "Report any instances of fraud to the law enforcement agencies."
 legacy: false
+required:
+- family_emergency_money_request
+supporting:
+- blackmail_or_exposure_threat
 examples_pending: true
 examples: []

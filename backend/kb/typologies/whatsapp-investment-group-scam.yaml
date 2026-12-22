@@ -62,6 +62,10 @@ evidence:
   page: 1
   excerpt: "Report suspected fraud at:"
 legacy: false
+required:
+- guaranteed_returns
+supporting:
+- suspicious_short_link
 examples_pending: true
 source_quality: low
 examples: []

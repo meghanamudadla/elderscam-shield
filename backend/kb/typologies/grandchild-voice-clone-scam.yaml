@@ -9,6 +9,10 @@ report_to: []
 last_reviewed: null
 sources: []
 legacy: true
+required:
+- family_emergency_money_request
+supporting:
+- secrecy_request
 examples:
 - text: Grandma, I am your grandson and I am in trouble. I need money urgently; please transfer it now
     and do not tell anyone. A caller may use a cloned voice to pretend to be a grandchild.

@@ -62,6 +62,10 @@ evidence:
   page: 32
   excerpt: "Call 1930 immediately"
 legacy: true
+required:
+- job_or_task_earning_offer
+supporting:
+- advance_fee
 examples:
 - text: You are selected for a work from home job with a salary of 60,000 per month. Confirm your offer
     by paying a registration and training fee of 5,000 rupees to this bank account within 24 hours.

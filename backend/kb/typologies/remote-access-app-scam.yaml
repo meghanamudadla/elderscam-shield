@@ -9,6 +9,10 @@ report_to: []
 last_reviewed: null
 sources: []
 legacy: true
+required:
+- remote_access_app
+supporting:
+- authority_impersonation
 examples:
 - text: Install AnyDesk, TeamViewer, or another remote-access app and share the access code so our support
     agent can issue your refund or fix your bank account.
