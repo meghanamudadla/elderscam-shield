@@ -23,6 +23,35 @@ sources:
 - file: ncert_ciet_cyber_awareness_2024.pdf
   page: 24
   source_tier: official
+evidence:
+- field: tactics
+  file: unionbank_senior_citizen_guide_v5.pdf
+  page: 16
+  excerpt: "Scammers use morphing and Deepfake AI tools to alter images"
+- field: signals
+  file: unionbank_senior_citizen_guide_v5.pdf
+  page: 16
+  excerpt: "used by scammers for blackmailing the victims"
+- field: signals
+  file: unionbank_senior_citizen_guide_v5.pdf
+  page: 16
+  excerpt: "creating fake profile"
+- field: advice
+  file: unionbank_senior_citizen_guide_v5.pdf
+  page: 16
+  excerpt: "Avoid sharing personal pictures/content in social media accounts."
+- field: advice
+  file: unionbank_senior_citizen_guide_v5.pdf
+  page: 16
+  excerpt: "enable multi-factor authentication with strong passwords"
+- field: advice
+  file: unionbank_senior_citizen_guide_v5.pdf
+  page: 16
+  excerpt: "save the evidence and screen shots"
+- field: report_to
+  file: unionbank_senior_citizen_guide_v5.pdf
+  page: 16
+  excerpt: "To report any cyber crime incident call 1930"
 legacy: false
 examples_pending: true
 examples: []

@@ -1,5 +1,5 @@
 id: job-advance-fee
-name: Job Advance Fee
+name: Fake part-time job / online earning app
 category: scam
 tactics:
 - Advertise fake part-time jobs or online-earning apps through SMS and advertisements.
@@ -28,6 +28,39 @@ sources:
   source_tier: official
   fields:
   - report_to
+evidence:
+- field: tactics
+  file: ncert_ciet_cyber_awareness_2024.pdf
+  page: 15
+  excerpt: "created to defraud citizens"
+- field: tactics
+  file: ncert_ciet_cyber_awareness_2024.pdf
+  page: 15
+  excerpt: "Sent over SMS and Advertisement."
+- field: tactics
+  file: ncert_ciet_cyber_awareness_2024.pdf
+  page: 16
+  excerpt: "Ask for remote assistance support"
+- field: tactics
+  file: ncert_ciet_cyber_awareness_2024.pdf
+  page: 16
+  excerpt: "Ask for personal details information"
+- field: signals
+  file: ncert_ciet_cyber_awareness_2024.pdf
+  page: 15
+  excerpt: "jobs providing extra high commission."
+- field: signals
+  file: ncert_ciet_cyber_awareness_2024.pdf
+  page: 15
+  excerpt: "unknown earnings apps that asks you to put money to earn online."
+- field: advice
+  file: ncert_ciet_cyber_awareness_2024.pdf
+  page: 15
+  excerpt: "Do not install unknown earnings apps"
+- field: report_to
+  file: ncert_ciet_cyber_awareness_2024.pdf
+  page: 32
+  excerpt: "Call 1930 immediately"
 legacy: true
 examples:
 - text: You are selected for a work from home job with a salary of 60,000 per month. Confirm your offer

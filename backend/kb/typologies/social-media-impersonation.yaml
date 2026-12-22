@@ -26,6 +26,31 @@ sources:
   source_tier: official
   fields:
   - report_to
+evidence:
+- field: tactics
+  file: ncert_ciet_cyber_awareness_2024.pdf
+  page: 22
+  excerpt: "using the identity and send messages through Social media platforms"
+- field: tactics
+  file: ncert_ciet_cyber_awareness_2024.pdf
+  page: 22
+  excerpt: "asking financial favour OR THREAT"
+- field: signals
+  file: ncert_ciet_cyber_awareness_2024.pdf
+  page: 22
+  excerpt: "asking financial favour OR THREAT"
+- field: advice
+  file: unionbank_senior_citizen_guide_v5.pdf
+  page: 16
+  excerpt: "Report any instances of fake profile"
+- field: advice
+  file: unionbank_senior_citizen_guide_v5.pdf
+  page: 16
+  excerpt: "save the evidence and screen shots"
+- field: report_to
+  file: ncert_ciet_cyber_awareness_2024.pdf
+  page: 32
+  excerpt: "Call 1930 immediately"
 legacy: false
 examples_pending: true
 examples: []

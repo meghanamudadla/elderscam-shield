@@ -6,13 +6,21 @@ from types import SimpleNamespace
 import pytest
 import yaml
 
-from app.kb_data import validate_typologies
-from app.llm import _apply_safety_floor, _mock_score, _mock_verdict, _ADVICE_EN
+from app.kb_data import patterns_from_typologies, validate_typologies
+from app.llm import (
+    _ADVICE_EN,
+    _apply_safety_floor,
+    _groq_verdict,
+    _mock_score,
+    _mock_verdict,
+    get_verdict,
+)
 from app.retrieval import RetrievedPattern, SimpleRetriever
 
 
 BACKEND_DIR = Path(__file__).resolve().parents[1]
 TYPOLOGY_DIR = BACKEND_DIR / "kb" / "typologies"
+SOURCE_TEXT_DIR = BACKEND_DIR / "kb" / "sources" / "text"
 REQUIRED_FIELDS = {
     "id",
     "name",
@@ -39,6 +47,7 @@ VALID_SOURCE_TIERS = {
     "third_party",
 }
 VALID_SOURCE_FIELDS = {"tactics", "signals", "never_does", "advice", "report_to"}
+VALID_EVIDENCE_FIELDS = VALID_SOURCE_FIELDS | {"name"}
 VALID_SOURCE_QUALITIES = {"low", "medium", "high"}
 
 
@@ -104,6 +113,80 @@ def test_typology_schema_and_legacy_warnings():
     for warning in legacy_warnings:
         print(f"  {warning}")
     assert all(typology["legacy"] for typology in typologies if typology["sources"] == [])
+
+
+def test_sourced_typologies_have_page_verifiable_evidence():
+    typologies = [
+        yaml.safe_load(path.read_text(encoding="utf-8"))
+        for path in TYPOLOGY_DIR.glob("*.yaml")
+    ]
+
+    for typology in typologies:
+        if not typology["sources"]:
+            continue
+
+        assert typology.get("evidence"), f"{typology['id']}: evidence is required"
+        evidence_fields = set()
+        for item in typology["evidence"]:
+            assert {"field", "file", "page", "excerpt"} <= item.keys()
+            assert item["field"] in VALID_EVIDENCE_FIELDS
+            assert isinstance(item["excerpt"], str) and item["excerpt"].strip()
+            assert len(item["excerpt"].split()) < 15
+            assert any(
+                source["file"] == item["file"] and source["page"] == item["page"]
+                for source in typology["sources"]
+            ), f"{typology['id']}: evidence must refer to a cited source"
+            evidence_fields.add(item["field"])
+            for source in typology["sources"]:
+                if source["file"] == item["file"] and source["page"] == item["page"]:
+                    assert source.get("fields") is None or item["field"] in source["fields"]
+
+        for field in VALID_SOURCE_FIELDS:
+            if typology[field]:
+                assert field in evidence_fields, (
+                    f"{typology['id']}: populated {field} needs evidence"
+                )
+
+    if not SOURCE_TEXT_DIR.is_dir():
+        pytest.skip(
+            f"Extracted source text is missing at {SOURCE_TEXT_DIR}; "
+            "skipping evidence excerpt matching."
+        )
+
+    def normalize(value):
+        return " ".join(value.casefold().split())
+
+    mismatches = []
+    for typology in typologies:
+        for item in typology.get("evidence", []):
+            page_path = (
+                SOURCE_TEXT_DIR
+                / Path(item["file"]).stem
+                / f"page-{item['page']}.txt"
+            )
+            assert page_path.is_file(), f"{typology['id']}: missing {page_path}"
+            page_text = normalize(page_path.read_text(encoding="utf-8"))
+            excerpt = normalize(item["excerpt"])
+            if excerpt not in page_text:
+                mismatches.append(
+                    f"{typology['id']}: {item['file']} p.{item['page']}: "
+                    f"{item['excerpt']!r}"
+                )
+    assert not mismatches, "Evidence excerpts not found:\n" + "\n".join(mismatches)
+
+
+def test_requested_typology_metadata_updates():
+    typologies = {
+        yaml.safe_load(path.read_text(encoding="utf-8"))["id"]: yaml.safe_load(
+            path.read_text(encoding="utf-8")
+        )
+        for path in TYPOLOGY_DIR.glob("*.yaml")
+    }
+
+    assert typologies["job-advance-fee"]["name"] == (
+        "Fake part-time job / online earning app"
+    )
+    assert typologies["lottery-prize-fee"]["source_quality"] == "low"
 
 
 def test_non_legacy_typology_can_defer_examples_with_source_tier():
@@ -258,6 +341,104 @@ def test_legacy_fee_example_details_are_marked_unsourced():
     assert all(
         term in lottery_notes
         for term in ("25-lakh", "processing fee", "taxes", "deadline")
+    )
+
+
+def test_empty_example_typology_cannot_affect_retrieval_evidence_or_verdict(
+    monkeypatch,
+):
+    baseline_typology = {
+        "id": "reviewed-baseline",
+        "name": "Reviewed Baseline",
+        "category": "legitimate",
+        "examples": [
+            {
+                "text": "Your appointment reminder is tomorrow morning.",
+                "status": "reviewed",
+                "origin": "human",
+                "language": "en",
+                "channel": "sms",
+            }
+        ],
+    }
+    empty_typology = {
+        "id": "empty-example-trap",
+        "name": "EMPTY EXAMPLE TRAP NAME",
+        "category": "scam",
+        "tactics": ["EMPTY EXAMPLE TRAP TACTIC"],
+        "signals": ["EMPTY EXAMPLE TRAP SIGNAL"],
+        "never_does": [],
+        "advice": [],
+        "report_to": [],
+        "sources": [
+            {"file": "ncert_ciet_cyber_awareness_2024.pdf", "page": 15}
+        ],
+        "evidence": [
+            {
+                "field": "tactics",
+                "file": "ncert_ciet_cyber_awareness_2024.pdf",
+                "page": 15,
+                "excerpt": "EMPTY EXAMPLE TRAP EVIDENCE",
+            }
+        ],
+        "examples": [],
+    }
+
+    baseline_patterns = patterns_from_typologies([baseline_typology])
+    with_empty_typology = patterns_from_typologies(
+        [baseline_typology, empty_typology]
+    )
+    assert with_empty_typology == baseline_patterns
+
+    baseline_retriever = SimpleRetriever(baseline_patterns)
+    augmented_retriever = SimpleRetriever(with_empty_typology)
+    query = "Your appointment reminder is tomorrow morning."
+    baseline_retrieved = baseline_retriever.retrieve(query)
+    augmented_retrieved = augmented_retriever.retrieve(query)
+    assert augmented_retrieved == baseline_retrieved
+    assert [pattern.id for pattern in augmented_retrieved] == ["reviewed-baseline"]
+
+    captured_prompt = {}
+
+    class FakeGroq:
+        def __init__(self, api_key):
+            self.chat = SimpleNamespace(
+                completions=SimpleNamespace(create=self.create)
+            )
+
+        def create(self, **kwargs):
+            captured_prompt["system"] = kwargs["messages"][0]["content"]
+            return SimpleNamespace(
+                choices=[
+                    SimpleNamespace(
+                        message=SimpleNamespace(
+                            content=json.dumps(
+                                {
+                                    "verdict": "safe",
+                                    "confidence": 70,
+                                    "reasoning": "A test response.",
+                                    "red_flags": [],
+                                    "advice": ["Verify independently."],
+                                }
+                            )
+                        )
+                    )
+                ]
+            )
+
+    monkeypatch.setitem(sys.modules, "groq", SimpleNamespace(Groq=FakeGroq))
+    _groq_verdict(query, augmented_retrieved)
+    for trap in ("EMPTY EXAMPLE TRAP", empty_typology["id"]):
+        assert trap not in captured_prompt["system"]
+
+    from app import llm
+
+    monkeypatch.delenv("GROQ_API_KEY", raising=False)
+    with llm._VERDICT_CACHE_LOCK:
+        llm._VERDICT_CACHE.clear()
+    empty_only_patterns = patterns_from_typologies([empty_typology])
+    assert get_verdict("Unrelated test message.", empty_only_patterns) == get_verdict(
+        "Unrelated test message.", []
     )
 
 

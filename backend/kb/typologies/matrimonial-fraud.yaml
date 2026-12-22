@@ -21,6 +21,43 @@ sources:
 - file: unionbank_senior_citizen_guide_v5.pdf
   page: 18
   source_tier: bank_published
+evidence:
+- field: tactics
+  file: unionbank_senior_citizen_guide_v5.pdf
+  page: 18
+  excerpt: "create fake profiles on popular matrimonial websites or social media"
+- field: tactics
+  file: unionbank_senior_citizen_guide_v5.pdf
+  page: 18
+  excerpt: "medical emergencies, Jewellery purchase, marriage expenses"
+- field: tactics
+  file: unionbank_senior_citizen_guide_v5.pdf
+  page: 18
+  excerpt: "blackmailed with private photos/videos"
+- field: signals
+  file: unionbank_senior_citizen_guide_v5.pdf
+  page: 18
+  excerpt: "requests urgent money transfers"
+- field: signals
+  file: unionbank_senior_citizen_guide_v5.pdf
+  page: 18
+  excerpt: "blackmailed with private photos/videos"
+- field: advice
+  file: unionbank_senior_citizen_guide_v5.pdf
+  page: 18
+  excerpt: "use reputed matrimonial sites with good privacy policies"
+- field: advice
+  file: unionbank_senior_citizen_guide_v5.pdf
+  page: 18
+  excerpt: "Avoid sharing intimate photos, ID documents, Bank account details"
+- field: advice
+  file: unionbank_senior_citizen_guide_v5.pdf
+  page: 18
+  excerpt: "Never transfer money to someone you've never met."
+- field: report_to
+  file: unionbank_senior_citizen_guide_v5.pdf
+  page: 18
+  excerpt: "Report any instances of fraud to the law enforcement agencies."
 legacy: false
 examples_pending: true
 examples: []

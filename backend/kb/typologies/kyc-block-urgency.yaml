@@ -20,6 +20,47 @@ sources:
 - file: unionbank_senior_citizen_guide_v5.pdf
   page: 14
   source_tier: bank_published
+evidence:
+- field: tactics
+  file: unionbank_senior_citizen_guide_v5.pdf
+  page: 14
+  excerpt: "carried out through SMS, WhatsApp, phone calls, APKs or phishing websites."
+- field: tactics
+  file: unionbank_senior_citizen_guide_v5.pdf
+  page: 14
+  excerpt: "pretend to be from Financial Institutions, Telecom Companies or Govt."
+- field: tactics
+  file: unionbank_senior_citizen_guide_v5.pdf
+  page: 14
+  excerpt: "malicious APKs to gains control"
+- field: signals
+  file: unionbank_senior_citizen_guide_v5.pdf
+  page: 14
+  excerpt: "blockage of bank account"
+- field: signals
+  file: unionbank_senior_citizen_guide_v5.pdf
+  page: 14
+  excerpt: "SIM cards discontinuation of services linked to number"
+- field: signals
+  file: unionbank_senior_citizen_guide_v5.pdf
+  page: 14
+  excerpt: "incomplete KYC"
+- field: advice
+  file: unionbank_senior_citizen_guide_v5.pdf
+  page: 14
+  excerpt: "Always update KYC via Bank branches, official bank apps"
+- field: advice
+  file: unionbank_senior_citizen_guide_v5.pdf
+  page: 14
+  excerpt: "authorized Aadhaar centres or UIDAI official website"
+- field: advice
+  file: unionbank_senior_citizen_guide_v5.pdf
+  page: 14
+  excerpt: "Never share OTPs, Aadhaar numbers"
+- field: report_to
+  file: unionbank_senior_citizen_guide_v5.pdf
+  page: 14
+  excerpt: "To report any cyber crime incident call 1930"
 legacy: true
 examples:
 - text: Your bank account will be blocked in 24 hours. Your KYC has expired. Click this link immediately

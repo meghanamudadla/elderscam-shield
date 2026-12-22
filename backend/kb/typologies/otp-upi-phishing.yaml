@@ -24,6 +24,55 @@ sources:
 - file: ncert_ciet_cyber_awareness_2024.pdf
   page: 29
   source_tier: official
+evidence:
+- field: tactics
+  file: sancharsaathi_upi_fraud_alert.pdf
+  page: 1
+  excerpt: "Scammers send an unexpected payment request or QR code"
+- field: tactics
+  file: sancharsaathi_upi_fraud_alert.pdf
+  page: 1
+  excerpt: "install an app that asks for access to your UPI account details"
+- field: signals
+  file: sancharsaathi_upi_fraud_alert.pdf
+  page: 1
+  excerpt: "Unexpected UPI payment requests"
+- field: signals
+  file: sancharsaathi_upi_fraud_alert.pdf
+  page: 1
+  excerpt: "Requests for your UPI PIN or OTP"
+- field: signals
+  file: sancharsaathi_upi_fraud_alert.pdf
+  page: 1
+  excerpt: "Urgent demands for immediate action"
+- field: never_does
+  file: sancharsaathi_upi_fraud_alert.pdf
+  page: 1
+  excerpt: "Your UPI PIN is only for SENDING money."
+- field: never_does
+  file: sancharsaathi_upi_fraud_alert.pdf
+  page: 1
+  excerpt: "You never need it to RECEIVE money."
+- field: advice
+  file: sancharsaathi_upi_fraud_alert.pdf
+  page: 1
+  excerpt: "If anyone asks for your PIN or OTP"
+- field: advice
+  file: ncert_ciet_cyber_awareness_2024.pdf
+  page: 29
+  excerpt: "PIN is not required to receive money"
+- field: advice
+  file: sancharsaathi_upi_fraud_alert.pdf
+  page: 1
+  excerpt: "Trusted Contact Details on the Sanchar Saathi portal"
+- field: report_to
+  file: sancharsaathi_upi_fraud_alert.pdf
+  page: 1
+  excerpt: "Report it through Chakshu on the Sanchar Saathi portal"
+- field: report_to
+  file: sancharsaathi_upi_fraud_alert.pdf
+  page: 1
+  excerpt: "call 1930 or report at"
 legacy: true
 examples:
 - text: Your UPI transaction is pending. Share your OTP, UPI PIN or card CVV with our customer care executive

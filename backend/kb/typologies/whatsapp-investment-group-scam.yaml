@@ -24,6 +24,43 @@ sources:
 - file: sancharsaathi_investment_scam.pdf
   page: 1
   source_tier: official
+evidence:
+- field: tactics
+  file: sancharsaathi_investment_scam.pdf
+  page: 1
+  excerpt: "unknown 10- digit numbers with short links"
+- field: tactics
+  file: sancharsaathi_investment_scam.pdf
+  page: 1
+  excerpt: "Admins share fake investment apps and dashboards"
+- field: tactics
+  file: sancharsaathi_investment_scam.pdf
+  page: 1
+  excerpt: "Scammers pose as fake admins, so-called professors"
+- field: signals
+  file: sancharsaathi_investment_scam.pdf
+  page: 1
+  excerpt: "Promises of high returns with little or no risk."
+- field: signals
+  file: sancharsaathi_investment_scam.pdf
+  page: 1
+  excerpt: "Requests to transfer money to personal bank accounts, UPI IDs"
+- field: signals
+  file: sancharsaathi_investment_scam.pdf
+  page: 1
+  excerpt: "Scammers then demand repeated charges"
+- field: advice
+  file: sancharsaathi_investment_scam.pdf
+  page: 1
+  excerpt: "Verify bank details through Trusted Contact Details"
+- field: advice
+  file: sancharsaathi_investment_scam.pdf
+  page: 1
+  excerpt: "Verify stock trading apps of broker for verified label before downloading"
+- field: report_to
+  file: sancharsaathi_investment_scam.pdf
+  page: 1
+  excerpt: "Report suspected fraud at:"
 legacy: false
 examples_pending: true
 source_quality: low

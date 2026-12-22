@@ -23,6 +23,39 @@ sources:
 - file: ncert_ciet_cyber_awareness_2024.pdf
   page: 17
   source_tier: official
+evidence:
+- field: tactics
+  file: unionbank_senior_citizen_guide_v5.pdf
+  page: 8
+  excerpt: "pose as financial advisors/insurance agents"
+- field: tactics
+  file: unionbank_senior_citizen_guide_v5.pdf
+  page: 8
+  excerpt: "through malicious Links/APKs"
+- field: tactics
+  file: ncert_ciet_cyber_awareness_2024.pdf
+  page: 17
+  excerpt: "create urgency to invest quickly"
+- field: signals
+  file: ncert_ciet_cyber_awareness_2024.pdf
+  page: 17
+  excerpt: "false promises of high returns"
+- field: signals
+  file: ncert_ciet_cyber_awareness_2024.pdf
+  page: 17
+  excerpt: "use unsolicited contact"
+- field: advice
+  file: unionbank_senior_citizen_guide_v5.pdf
+  page: 8
+  excerpt: "Research the investment scheme independently through official websites"
+- field: advice
+  file: ncert_ciet_cyber_awareness_2024.pdf
+  page: 17
+  excerpt: "Verify their registration with relevant financial authorities like the SEBI or RBI."
+- field: report_to
+  file: unionbank_senior_citizen_guide_v5.pdf
+  page: 8
+  excerpt: "To report any cyber crime incident call 1930"
 legacy: true
 examples:
 - text: Guaranteed returns of 20% every month! Invest in our stock market trading scheme and double your

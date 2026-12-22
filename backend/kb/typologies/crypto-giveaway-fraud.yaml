@@ -11,6 +11,11 @@ sources:
 - file: ncert_ciet_cyber_awareness_2024.pdf
   page: 23
   source_tier: official
+evidence:
+- field: name
+  file: ncert_ciet_cyber_awareness_2024.pdf
+  page: 23
+  excerpt: "CASE 10 : CRYPTO RELATED & GIVEAWAY FRAUDS"
 legacy: false
 examples_pending: true
 examples: []

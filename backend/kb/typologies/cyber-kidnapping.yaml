@@ -20,6 +20,23 @@ sources:
   source_tier: official
   fields:
   - report_to
+evidence:
+- field: tactics
+  file: ncert_ciet_cyber_awareness_2024.pdf
+  page: 24
+  excerpt: "manipulate people into believing a loved one is kidnapped"
+- field: tactics
+  file: ncert_ciet_cyber_awareness_2024.pdf
+  page: 24
+  excerpt: "tricked into hiding and cooperating with the criminals"
+- field: signals
+  file: ncert_ciet_cyber_awareness_2024.pdf
+  page: 24
+  excerpt: "a loved one is kidnapped"
+- field: report_to
+  file: ncert_ciet_cyber_awareness_2024.pdf
+  page: 32
+  excerpt: "File follow-up complaint on"
 legacy: false
 examples_pending: true
 examples: []

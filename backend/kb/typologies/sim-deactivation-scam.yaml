@@ -24,6 +24,47 @@ sources:
 - file: unionbank_senior_citizen_guide_v5.pdf
   page: 14
   source_tier: bank_published
+evidence:
+- field: tactics
+  file: trai_pr_22_2025_impersonation.pdf
+  page: 1
+  excerpt: "posing as TRAI officials threatening disconnection"
+- field: tactics
+  file: trai_pr_22_2025_impersonation.pdf
+  page: 1
+  excerpt: "for extraction of money"
+- field: tactics
+  file: unionbank_senior_citizen_guide_v5.pdf
+  page: 14
+  excerpt: "phishing site, malicious APKs"
+- field: signals
+  file: trai_pr_22_2025_impersonation.pdf
+  page: 1
+  excerpt: "claiming to be from TRAI and threatening Mobile Number disconnection"
+- field: signals
+  file: unionbank_senior_citizen_guide_v5.pdf
+  page: 14
+  excerpt: "incomplete KYC"
+- field: never_does
+  file: trai_pr_22_2025_impersonation.pdf
+  page: 1
+  excerpt: "does not initiate communication with Customers regarding Mobile Number disconnection"
+- field: never_does
+  file: trai_pr_22_2025_impersonation.pdf
+  page: 1
+  excerpt: "not authorized any third-party Agency to contact Customers"
+- field: advice
+  file: trai_pr_22_2025_impersonation.pdf
+  page: 1
+  excerpt: "do not get panicked"
+- field: advice
+  file: trai_pr_22_2025_impersonation.pdf
+  page: 1
+  excerpt: "authorized Call Centres or Customer Service Centres"
+- field: report_to
+  file: trai_pr_22_2025_impersonation.pdf
+  page: 1
+  excerpt: "report suspected fraudulent communications through the Chakshu facility"
 legacy: true
 examples:
 - text: Your SIM card will be deactivated today because your KYC is incomplete. Call this number or click

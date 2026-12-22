@@ -26,6 +26,43 @@ sources:
   source_tier: official
   fields:
   - report_to
+evidence:
+- field: tactics
+  file: ncert_ciet_cyber_awareness_2024.pdf
+  page: 18
+  excerpt: "known native platform to buy and sell goods and services."
+- field: tactics
+  file: ncert_ciet_cyber_awareness_2024.pdf
+  page: 18
+  excerpt: "Fake Advertisements offer services"
+- field: tactics
+  file: ncert_ciet_cyber_awareness_2024.pdf
+  page: 18
+  excerpt: "UPI medium use for transaction helps fraudsters in making quick cash"
+- field: signals
+  file: ncert_ciet_cyber_awareness_2024.pdf
+  page: 18
+  excerpt: "Click-Hijacking"
+- field: advice
+  file: ncert_ciet_cyber_awareness_2024.pdf
+  page: 29
+  excerpt: "Keep Apps and Device Operating system up-to-date"
+- field: advice
+  file: ncert_ciet_cyber_awareness_2024.pdf
+  page: 29
+  excerpt: "Be judicious with App Permissions"
+- field: advice
+  file: ncert_ciet_cyber_awareness_2024.pdf
+  page: 29
+  excerpt: "Check reputation before making payment"
+- field: report_to
+  file: ncert_ciet_cyber_awareness_2024.pdf
+  page: 32
+  excerpt: "Call 1930 immediately"
+- field: report_to
+  file: ncert_ciet_cyber_awareness_2024.pdf
+  page: 32
+  excerpt: "File follow-up complaint on"
 legacy: false
 examples_pending: true
 examples: []

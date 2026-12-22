@@ -16,3 +16,7 @@
 - `bank_published`: published by a bank under its own name.
 - `bank_or_gov_hosted`: hosted by a bank or government site, but not necessarily issued by that host.
 - `third_party`: copied, reprinted, or published by an unrelated third party; not issued by the original body.
+
+## Typology evidence
+
+Every typology with sources records evidence entries as `field`, `file`, `page`, and `excerpt`. Excerpts are copied from the extracted page text and contain fewer than 15 words. The schema test checks citations against `text/<pdf-name>/page-N.txt` after case and whitespace normalization; it clearly skips that text check if the gitignored `text/` directory is missing.

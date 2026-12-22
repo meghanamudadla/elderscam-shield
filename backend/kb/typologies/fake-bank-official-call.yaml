@@ -20,6 +20,31 @@ sources:
 - file: unionbank_senior_citizen_guide_v5.pdf
   page: 14
   source_tier: bank_published
+evidence:
+- field: tactics
+  file: unionbank_senior_citizen_guide_v5.pdf
+  page: 14
+  excerpt: "pretend to be from Financial Institutions"
+- field: signals
+  file: unionbank_senior_citizen_guide_v5.pdf
+  page: 14
+  excerpt: "blockage of bank account"
+- field: advice
+  file: unionbank_senior_citizen_guide_v5.pdf
+  page: 14
+  excerpt: "Always update KYC via Bank branches, official bank apps"
+- field: advice
+  file: unionbank_senior_citizen_guide_v5.pdf
+  page: 14
+  excerpt: "Never share OTPs, Aadhaar numbers"
+- field: advice
+  file: unionbank_senior_citizen_guide_v5.pdf
+  page: 14
+  excerpt: "Never click on links/or install applications"
+- field: report_to
+  file: unionbank_senior_citizen_guide_v5.pdf
+  page: 14
+  excerpt: "To report any cyber crime incident call 1930"
 legacy: true
 examples:
 - text: I am calling from your bank. Your account is at risk, so transfer your savings to this safe account

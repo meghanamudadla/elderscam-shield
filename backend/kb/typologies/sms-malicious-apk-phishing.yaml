@@ -29,6 +29,31 @@ sources:
   source_tier: official
   fields:
   - report_to
+evidence:
+- field: tactics
+  file: ncert_ciet_cyber_awareness_2024.pdf
+  page: 11
+  excerpt: "SMS Phishing link URL redirected to Malicious APK"
+- field: signals
+  file: ncert_ciet_cyber_awareness_2024.pdf
+  page: 12
+  excerpt: "sensitive information like login credentials"
+- field: signals
+  file: ncert_ciet_cyber_awareness_2024.pdf
+  page: 12
+  excerpt: "PAN number, Date of Birth"
+- field: advice
+  file: ncert_ciet_cyber_awareness_2024.pdf
+  page: 29
+  excerpt: "Refrain from clicking unknown links"
+- field: advice
+  file: ncert_ciet_cyber_awareness_2024.pdf
+  page: 29
+  excerpt: "Be judicious with App Permissions"
+- field: report_to
+  file: ncert_ciet_cyber_awareness_2024.pdf
+  page: 32
+  excerpt: "Call 1930 immediately"
 legacy: false
 examples_pending: true
 examples: []

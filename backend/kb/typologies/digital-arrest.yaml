@@ -24,6 +24,40 @@ sources:
 - file: ncert_ciet_cyber_awareness_2024.pdf
   page: 24
   source_tier: official
+evidence:
+- field: tactics
+  file: unionbank_senior_citizen_guide_v5.pdf
+  page: 10
+  excerpt: "scammers call the victims over video calls in Skype, WhatsApp"
+- field: tactics
+  file: ncert_ciet_cyber_awareness_2024.pdf
+  page: 24
+  excerpt: "fraudsters impersonate law enforcement officials"
+- field: tactics
+  file: unionbank_senior_citizen_guide_v5.pdf
+  page: 10
+  excerpt: "send money in lieu of avoiding digital arrest"
+- field: signals
+  file: unionbank_senior_citizen_guide_v5.pdf
+  page: 10
+  excerpt: "intimidate them to share sensitive financial information"
+- field: never_does
+  file: unionbank_senior_citizen_guide_v5.pdf
+  page: 10
+  excerpt: "No Government investigating agency will interrogate or arrest you through online calls/Skype."
+- field: advice
+  file: unionbank_senior_citizen_guide_v5.pdf
+  page: 10
+  excerpt: "Never make any payment to strangers claiming to be from investigating agencies."
+- field: advice
+  file: unionbank_senior_citizen_guide_v5.pdf
+  page: 10
+  excerpt: "visit the nearest police station"
+- field: report_to
+  file: unionbank_senior_citizen_guide_v5.pdf
+  page: 10
+  excerpt: "To report any cyber crime incident call 1930"
+legacy: true
 legacy: true
 examples:
 - text: This is an officer from CBI. A parcel containing drugs was found in your name. You are under digital

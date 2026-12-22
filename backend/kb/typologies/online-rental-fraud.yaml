@@ -22,6 +22,47 @@ sources:
 - file: unionbank_senior_citizen_guide_v5.pdf
   page: 12
   source_tier: bank_published
+evidence:
+- field: tactics
+  file: unionbank_senior_citizen_guide_v5.pdf
+  page: 12
+  excerpt: "monitoring popular real estate online platforms"
+- field: tactics
+  file: unionbank_senior_citizen_guide_v5.pdf
+  page: 12
+  excerpt: "pose as army officers/Govt. officials"
+- field: tactics
+  file: unionbank_senior_citizen_guide_v5.pdf
+  page: 12
+  excerpt: "send a UPI QR code collect request"
+- field: signals
+  file: unionbank_senior_citizen_guide_v5.pdf
+  page: 12
+  excerpt: "enter their UPI pin to receive the rental advance payment"
+- field: signals
+  file: unionbank_senior_citizen_guide_v5.pdf
+  page: 12
+  excerpt: "additional collect request is sent"
+- field: never_does
+  file: unionbank_senior_citizen_guide_v5.pdf
+  page: 12
+  excerpt: "UPI does not require PIN"
+- field: advice
+  file: unionbank_senior_citizen_guide_v5.pdf
+  page: 12
+  excerpt: "ask the prospective tenants to visit the property"
+- field: advice
+  file: unionbank_senior_citizen_guide_v5.pdf
+  page: 12
+  excerpt: "QR code scanning is to send m oney & not to receiving money"
+- field: advice
+  file: unionbank_senior_citizen_guide_v5.pdf
+  page: 12
+  excerpt: "never scan the new QR code"
+- field: report_to
+  file: unionbank_senior_citizen_guide_v5.pdf
+  page: 12
+  excerpt: "To report any cyber crime incident call 1930"
 legacy: false
 examples_pending: true
 examples: []

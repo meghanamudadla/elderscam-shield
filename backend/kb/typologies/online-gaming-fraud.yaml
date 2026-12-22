@@ -18,6 +18,39 @@ sources:
 - file: unionbank_senior_citizen_guide_v5.pdf
   page: 22
   source_tier: bank_published
+evidence:
+- field: tactics
+  file: unionbank_senior_citizen_guide_v5.pdf
+  page: 22
+  excerpt: "in-app purchases"
+- field: tactics
+  file: unionbank_senior_citizen_guide_v5.pdf
+  page: 22
+  excerpt: "rewards, leader boards, and levelling up"
+- field: signals
+  file: unionbank_senior_citizen_guide_v5.pdf
+  page: 22
+  excerpt: "app/game asks for unnecessary permissions"
+- field: signals
+  file: unionbank_senior_citizen_guide_v5.pdf
+  page: 22
+  excerpt: "unusual/unauthorized transactions"
+- field: advice
+  file: unionbank_senior_citizen_guide_v5.pdf
+  page: 22
+  excerpt: "use official platforms only"
+- field: advice
+  file: unionbank_senior_citizen_guide_v5.pdf
+  page: 22
+  excerpt: "Never save card details"
+- field: advice
+  file: unionbank_senior_citizen_guide_v5.pdf
+  page: 22
+  excerpt: "Always use parental controls"
+- field: report_to
+  file: unionbank_senior_citizen_guide_v5.pdf
+  page: 22
+  excerpt: "To report any cyber crime incident call 1930"
 legacy: false
 examples_pending: true
 examples: []
