@@ -24,6 +24,7 @@ them).
 | `GEMINI_API_KEY` | no | Enables Gemini screenshot extraction and may be used for Telugu translation. |
 | `OCRSPACE_API_KEY` | no | Enables OCR.space screenshot extraction when configured. |
 | `TAVILY_API_KEY` | no | Enables web checks for phone numbers found in messages. |
+| `SMS_FRAUD_DATASET_PATH` | no | Optional local JSONL file; retrieves explicitly labeled SMS examples as weak AI context. |
 | `GROQ_MODEL` | no | Groq model override; defaults to `openai/gpt-oss-120b`. |
 | `GEMINI_VISION_MODEL` | no | Gemini screenshot model; defaults to `gemini-3.8-flash`. |
 | `GEMINI_TRANSLATION_MODEL` | no | Gemini translation model; defaults to `gemini-3.8-flash`. |
@@ -44,6 +45,13 @@ used. The browser may also use its configured speech service for fallback audio.
 Community reports store and display a redacted excerpt from the first 200 input
 characters, verdict, category, and timestamp; the original message is not
 stored. Raw message text is not written to server logs.
+
+When `SMS_FRAUD_DATASET_PATH` is configured, labeled examples are searched
+locally. Only the retrieved labels, optional fraud-type tags, and similarity
+scores are added to the Groq prompt; raw dataset messages and generated
+completions are not sent. Review the dataset license before using it.
+Dataset hints are used only on the Groq AI path; the offline rules fallback
+does not use them.
 
 ## Endpoints
 
@@ -85,6 +93,20 @@ catches scam **patterns**) with real-time, number-specific intelligence
   never crashes `/analyze` (gracefully degrades to `checked: False`).
 - The pipeline graph is: `retrieve → web_verify → reason → format`.
 
+## Optional labeled SMS retrieval
+
+Set `SMS_FRAUD_DATASET_PATH` to a local JSONL file to enable retrieval from
+explicitly labeled rows. The loader uses only non-empty `message` values with
+`label` equal to `fraud` or `legit`; unlabeled, empty, over-5,000-character,
+duplicate, and conflicting rows are excluded. It ignores `explanation`,
+`enhanced_prompt`, and `enhanced_completion` because they are not verified
+ground truth. Only close matches are used, and their labels are weak context:
+a `legit` match cannot establish that a new message is safe, and a `fraud`
+match alone cannot establish that it is a scam. The feature is optional and
+the current behavior is unchanged when the path is unset.
+For example, on Windows set `SMS_FRAUD_DATASET_PATH=D:\path\to\data.jsonl`
+in `backend/.env`, then restart the backend.
+
 ## External network dependencies
 
 Both `/speak` (gTTS) and Telugu translation (deep-translator) call external
@@ -104,7 +126,7 @@ exactly this case:
 
 | Component             | What it actually is                                  | Production upgrade          |
 |-----------------------|------------------------------------------------------|-----------------------------|
-| Retrieval             | scikit-learn TF-IDF + cosine similarity over ~13 KB patterns | Vector DB (e.g. pgvector, Qdrant) with embeddings |
+| Retrieval             | TF-IDF over curated patterns; optional local labeled-SMS hints | Vector DB (e.g. pgvector, Qdrant) with embeddings |
 | Knowledge base        | Static in-code list of curated patterns              | Managed, versioned dataset with admin UI |
 | Verdicts (no key set) | Deterministic offline rules with a safety floor       | Groq LLM when `GROQ_API_KEY` is set |
 | Community reports     | In-memory Python list (lost on restart)              | PostgreSQL + rate limiting  |

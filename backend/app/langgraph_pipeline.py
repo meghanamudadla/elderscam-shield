@@ -9,6 +9,7 @@ State keys:
   message: str                  (user input)
   language: str                 ("en" | "te")
   patterns: list[RetrievedPattern]
+  dataset_matches: list[RetrievedSmsMatch] (optional local dataset hints)
   web_findings: list[dict]      (suspicious phone-number web reports)
   verdict: dict                 (from llm.get_verdict)
   response: dict                (final normalized API response)
@@ -20,7 +21,12 @@ from langgraph.graph import END, StateGraph
 
 from . import llm
 from .phone_extract import extract_phone_numbers
-from .retrieval import RetrievedPattern, get_retriever
+from .retrieval import (
+    RetrievedPattern,
+    RetrievedSmsMatch,
+    get_labeled_sms_retriever,
+    get_retriever,
+)
 from .web_verify import check_number_reputation
 
 
@@ -28,13 +34,21 @@ class PipelineState(TypedDict, total=False):
     message: str
     language: str
     patterns: list[RetrievedPattern]
+    dataset_matches: list[RetrievedSmsMatch]
     web_findings: list[dict]
     verdict: dict
     response: dict
 
 
 def _retrieve(state: PipelineState) -> dict:
-    return {"patterns": get_retriever().retrieve(state["message"], k=4)}
+    message = state["message"]
+    dataset_retriever = get_labeled_sms_retriever()
+    return {
+        "patterns": get_retriever().retrieve(message, k=4),
+        "dataset_matches": (
+            dataset_retriever.retrieve(message) if dataset_retriever else []
+        ),
+    }
 
 
 def _web_verify(state: PipelineState) -> dict:
@@ -56,6 +70,7 @@ def _reason(state: PipelineState) -> dict:
             state["patterns"],
             state.get("language", "en"),
             web_findings=state.get("web_findings"),
+            dataset_matches=state.get("dataset_matches"),
         )
     }
 

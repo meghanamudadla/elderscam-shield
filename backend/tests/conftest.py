@@ -13,6 +13,7 @@ for key in (
     "GROQ_API_KEY",
     "OCRSPACE_API_KEY",
     "TAVILY_API_KEY",
+    "SMS_FRAUD_DATASET_PATH",
 ):
     os.environ[key] = ""
 

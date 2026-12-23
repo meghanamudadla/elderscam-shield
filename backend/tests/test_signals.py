@@ -149,6 +149,29 @@ def test_two_high_signals_raise_verdict_to_scam():
     assert guarded["verdict"] == "scam"
 
 
+def test_safety_floor_preserves_specific_reasoning_and_adds_detected_relationship():
+    specific_reason = (
+        "The sender impersonates a bank officer and asks you to move your savings."
+    )
+    result = {
+        "verdict": "scam",
+        "confidence": 90,
+        "reasoning": specific_reason,
+        "red_flags": [],
+        "advice": _ADVICE_EN["scam"],
+    }
+
+    guarded = _apply_safety_floor(
+        "A bank officer says move your savings to a safe account immediately.",
+        result,
+        [],
+        no_confident_match=False,
+    )
+
+    assert specific_reason in guarded["reasoning"]
+    assert "move money to a so-called safe account" in guarded["reasoning"]
+
+
 def test_provisional_signal_can_raise_risk_but_not_support_safe():
     result = {
         "verdict": "safe",
