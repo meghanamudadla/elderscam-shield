@@ -111,6 +111,28 @@ def test_plain_order_confirmation_overrides_unsupported_sender_warning():
     assert "does not verify the sender" in guarded["reasoning"]
 
 
+def test_order_otp_and_link_alone_are_not_fraud(client):
+    message = (
+        "Your order is confirmed. Please enter the OTP at delivery to confirm "
+        "receipt. Track it at https://store.example/orders/receipt."
+    )
+
+    response = client.post("/analyze", json={"message": message, "language": "en"})
+
+    assert response.status_code == 200
+    result = response.json()
+    assert result["verdict"] == "safe"
+    assert result["link_checks"][0]["status"] == "Unverified"
+
+
+def test_otp_link_and_delivery_words_are_not_scam_keywords():
+    from app.llm import _matched_scam_keywords
+
+    hits = _matched_scam_keywords("OTP link delivery courier")
+
+    assert not {"otp", "link", "delivery", "courier"} & set(hits)
+
+
 @pytest.mark.parametrize(
     "extra_text",
     [
@@ -202,6 +224,41 @@ def test_safety_floor_never_marks_explicit_risks_safe(client, message):
 
     assert response.status_code == 200
     assert response.json()["verdict"] in {"scam", "suspicious"}
+
+
+@pytest.mark.parametrize(
+    "message",
+    [
+        "Your order is confirmed. Share your OTP with the delivery agent.",
+        "Tell me your password so I can fix your account.",
+        "Send your payment details to claim the refund.",
+    ],
+)
+def test_explicit_secret_sharing_requests_remain_high_risk(message):
+    from app.llm import _safety_floor_signals
+
+    signals = _safety_floor_signals(message)
+
+    assert any(level == "scam" for level, _ in signals)
+
+
+def test_link_reputation_match_overrides_a_safe_model_verdict():
+    from app.llm import _ADVICE_EN, _apply_link_reputation
+
+    result = _apply_link_reputation(
+        {
+            "verdict": "safe",
+            "confidence": 80,
+            "reasoning": "A test response.",
+            "red_flags": [],
+            "advice": _ADVICE_EN["safe"],
+        },
+        [{"host": "malware.example", "status": "Known malicious"}],
+    )
+
+    assert result["verdict"] == "scam"
+    assert result["confidence"] >= 90
+    assert any("URLhaus" in flag for flag in result["red_flags"])
 
 
 def test_every_knowledge_base_pattern_has_mock_copy():

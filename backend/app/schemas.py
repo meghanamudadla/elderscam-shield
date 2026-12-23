@@ -18,6 +18,13 @@ class AnalyzeRequest(BaseModel):
     )
 
 
+class LinkCheckResponse(BaseModel):
+    host: str
+    status: Literal["Verified official", "Known malicious", "Unverified"]
+    reputation_status: str
+    domain_match: bool
+
+
 class VerdictResponse(BaseModel):
     verdict: str = Field(..., description='One of "scam", "suspicious", "safe"')
     confidence: int = Field(..., ge=0, le=100, description="Confidence 0-100")
@@ -28,6 +35,7 @@ class VerdictResponse(BaseModel):
         default_factory=list, description="IDs of knowledge-base patterns matched"
     )
     source: Literal["ai", "offline_rules"] | None = None
+    link_checks: list[LinkCheckResponse] = Field(default_factory=list)
 
 
 class ReportIn(BaseModel):

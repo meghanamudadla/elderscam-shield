@@ -13,12 +13,15 @@ for key in (
     "GROQ_API_KEY",
     "OCRSPACE_API_KEY",
     "TAVILY_API_KEY",
+    "URLHAUS_AUTH_KEY",
+    "SCAMSHIELD_OFFICIAL_DOMAINS",
     "SMS_FRAUD_DATASET_PATH",
 ):
     os.environ[key] = ""
 
 for flag in (
     "ENABLE_WEB_VERIFY",
+    "ENABLE_LINK_REPUTATION",
     "ENABLE_VISION",
     "ENABLE_OCRSPACE",
     "ENABLE_TTS",

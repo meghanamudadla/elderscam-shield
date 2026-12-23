@@ -11,6 +11,7 @@ State keys:
   patterns: list[RetrievedPattern]
   dataset_matches: list[RetrievedSmsMatch] (optional local dataset hints)
   web_findings: list[dict]      (suspicious phone-number web reports)
+  link_checks: list[dict]       (URLhaus and exact official-host results)
   verdict: dict                 (from llm.get_verdict)
   response: dict                (final normalized API response)
 """
@@ -20,6 +21,7 @@ from typing import TypedDict
 from langgraph.graph import END, StateGraph
 
 from . import llm
+from .link_verify import check_message_links
 from .phone_extract import extract_phone_numbers
 from .retrieval import (
     RetrievedPattern,
@@ -36,6 +38,7 @@ class PipelineState(TypedDict, total=False):
     patterns: list[RetrievedPattern]
     dataset_matches: list[RetrievedSmsMatch]
     web_findings: list[dict]
+    link_checks: list[dict]
     verdict: dict
     response: dict
 
@@ -52,15 +55,20 @@ def _retrieve(state: PipelineState) -> dict:
 
 
 def _web_verify(state: PipelineState) -> dict:
-    """Check phone numbers in the message against live web scam reports.
+    """Check phone-number reports and URL reputation without opening links.
 
     Caps at 2 numbers per message to keep latency bounded. If TAVILY_API_KEY
-    is not configured, every call returns checked=False and is filtered out,
-    so this node silently no-ops.
+    is not configured, phone checks no-op. URL checks return Unverified when
+    URLhaus is not configured or cannot safely check a link.
     """
     numbers = extract_phone_numbers(state["message"])
     findings = [check_number_reputation(n) for n in numbers[:2]]
-    return {"web_findings": [f for f in findings if f.get("checked") and f.get("suspicious")]}
+    return {
+        "web_findings": [
+            f for f in findings if f.get("checked") and f.get("suspicious")
+        ],
+        "link_checks": check_message_links(state["message"]),
+    }
 
 
 def _reason(state: PipelineState) -> dict:
@@ -71,6 +79,7 @@ def _reason(state: PipelineState) -> dict:
             state.get("language", "en"),
             web_findings=state.get("web_findings"),
             dataset_matches=state.get("dataset_matches"),
+            link_checks=state.get("link_checks"),
         )
     }
 
@@ -85,6 +94,7 @@ def _format(state: PipelineState) -> dict:
         "advice": verdict["advice"],
         "matched_patterns": [p.id for p in state["patterns"]],
         "source": verdict.get("source"),
+        "link_checks": state.get("link_checks", []),
     }
     return {"response": response}
 

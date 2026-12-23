@@ -24,11 +24,14 @@ them).
 | `GEMINI_API_KEY` | no | Enables Gemini screenshot extraction and may be used for Telugu translation. |
 | `OCRSPACE_API_KEY` | no | Enables OCR.space screenshot extraction when configured. |
 | `TAVILY_API_KEY` | no | Enables web checks for phone numbers found in messages. |
+| `URLHAUS_AUTH_KEY` | no | Enables URLhaus lookups for message links; sensitive/tokenized URLs are skipped. |
+| `SCAMSHIELD_OFFICIAL_DOMAINS` | no | Comma-separated exact hostnames reviewed as official; empty by default, with no subdomain matching. |
 | `SMS_FRAUD_DATASET_PATH` | no | Optional local JSONL file; retrieves explicitly labeled SMS examples as weak AI context. |
 | `GROQ_MODEL` | no | Groq model override; defaults to `openai/gpt-oss-120b`. |
 | `GEMINI_VISION_MODEL` | no | Gemini screenshot model; defaults to `gemini-3.8-flash`. |
 | `GEMINI_TRANSLATION_MODEL` | no | Gemini translation model; defaults to `gemini-3.8-flash`. |
 | `ENABLE_WEB_VERIFY` | no | Defaults to `true`; set `false` to disable Tavily checks. |
+| `ENABLE_LINK_REPUTATION` | no | Defaults to `true`; set `false` to skip URLhaus lookups. |
 | `ENABLE_VISION` | no | Defaults to `true`; set `false` to disable Gemini screenshot processing. |
 | `ENABLE_OCRSPACE` | no | Defaults to `true`; set `false` to disable OCR.space processing. |
 | `ENABLE_TTS` | no | Defaults to `true`; set `false` to disable gTTS. The frontend can use browser speech instead. |
@@ -40,8 +43,9 @@ them).
 
 The first-run notice describes third-party processing: configured Groq analysis,
 translation providers for Telugu explanations, Tavily phone-number checks,
-Gemini Vision/OCR.space screenshot extraction, and Google gTTS when Listen is
-used. The browser may also use its configured speech service for fallback audio.
+URLhaus URL reputation lookups, Gemini Vision/OCR.space screenshot extraction,
+and Google gTTS when Listen is used. The browser may also use its configured
+speech service for fallback audio.
 Community reports store and display a redacted excerpt from the first 200 input
 characters, verdict, category, and timestamp; the original message is not
 stored. Raw message text is not written to server logs.
@@ -58,7 +62,7 @@ does not use them.
 | Method | Path | Request / response |
 |--------|------|--------------------|
 | `GET` | `/health` | `{"status":"ok"}` |
-| `POST` | `/analyze` | Request: `{"message":"...","language":"en"}` (`language` may be `en` or `te`; message maximum 5000 characters). Response fields: `verdict`, `confidence`, `reasoning`, `red_flags`, `advice`, `matched_patterns`, and `source` (`ai` or `offline_rules`). |
+| `POST` | `/analyze` | Request: `{"message":"...","language":"en"}` (`language` may be `en` or `te`; message maximum 5000 characters). Response fields include `verdict`, `confidence`, `reasoning`, `red_flags`, `advice`, `matched_patterns`, `source` (`ai` or `offline_rules`), and `link_checks` (`Verified official`, `Known malicious`, or `Unverified`). |
 | `POST` | `/speak` | Request: `{"message":"...","language":"en"}`; maximum 5000 characters. Returns MP3 audio; returns 503 when TTS is disabled or unavailable. |
 | `POST` | `/extract-message-from-image` | Multipart image field `file` (maximum 8 MB); response `{"text":"..."}`. |
 | `POST` | `/reports` | Request: `{"snippet":"...","verdict":"scam","category":"other"}`. Snippet maximum 200 characters; verdict is `scam`, `suspicious`, or `safe`; category is a known pattern id or `other`. Returns `{"count":N}`. |
@@ -78,20 +82,37 @@ access.
 
 ## Phone number web verification
 
-When `TAVILY_API_KEY` is set and `ENABLE_WEB_VERIFY` is enabled, the pipeline extracts phone numbers from the
-message (up to 2) and searches the live web for public scam/fraud reports
-about each number via [Tavily](https://tavily.com). If a number appears in
-scam-report results, this is treated as strong evidence toward a scam verdict
-and a red flag is added. This complements the local knowledge base (which
-catches scam **patterns**) with real-time, number-specific intelligence
-(which catches known scam **numbers**).
+When `TAVILY_API_KEY` is set and `ENABLE_WEB_VERIFY` is enabled, the pipeline
+extracts up to two phone numbers and searches [Tavily](https://tavily.com) for
+public reports. Search results are supporting context only, not proof and not
+enough by themselves to force a scam verdict.
 
 - If `TAVILY_API_KEY` is not set or `ENABLE_WEB_VERIFY=false`, this feature
-  no-ops — the app
-  works exactly as before.
+  no-ops — the app works without it.
 - Searches use `search_depth="basic"` for speed; a Tavily failure or timeout
   never crashes `/analyze` (gracefully degrades to `checked: False`).
 - The pipeline graph is: `retrieve → web_verify → reason → format`.
+
+## Link checks
+
+When `URLHAUS_AUTH_KEY` is configured and `ENABLE_LINK_REPUTATION` is enabled,
+up to three distinct links are checked through the
+[URLhaus API](https://urlhaus-api.abuse.ch/). The destination URLs are never
+opened or followed. Links with query strings, fragments, or long opaque path
+segments are not sent to URLhaus; their response status is `Unverified`.
+
+URLhaus reports URLs known to distribute malware; it is not a general phishing
+detector. A positive exact-URL match is marked `Known malicious`. A no-match
+does not prove safety: links outside the exact official-host allowlist are
+shown as `Unverified`. `Verified official` requires an exact hostname match
+against `SCAMSHIELD_OFFICIAL_DOMAINS` and a successful URLhaus no-match result.
+The allowlist is empty by default; `shop.example.com` does not trust
+`sub.shop.example.com` or `shop.example.com.attacker.test`.
+
+URLhaus community API use is subject to its
+[fair-use terms](https://abuse.ch/terms-of-use/#principles); commercial use may
+require a paid subscription. Never put the auth key in a message or commit it
+to source control.
 
 ## Optional labeled SMS retrieval
 

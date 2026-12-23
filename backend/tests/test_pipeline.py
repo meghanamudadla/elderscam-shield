@@ -249,21 +249,31 @@ def test_web_verify_flagged_number():
         result = run_pipeline(msg, "en")
 
     assert result["verdict"] == "scam", f"expected scam, got {result['verdict']!r}"
-    assert result["confidence"] >= 92, f"expected confidence >= 92, got {result['confidence']}"
 
     # At least one red flag must mention the phone number web report —
     # the mock path uses "reported online" / "scam activity", the Groq
     # LLM path may phrase it differently (e.g. "scam reports", "reported").
     web_flag_found = any(
-        "reported online" in flag.lower()
-        or "scam activity" in flag.lower()
-        or "scam report" in flag.lower()
-        or ("reported" in flag.lower() and "scam" in flag.lower())
+        "web search found reports" in flag.lower()
+        and "verify independently" in flag.lower()
         for flag in result["red_flags"]
     )
     assert web_flag_found, f"no web-report red flag found in {result['red_flags']}"
     print(f"[web-verify] verdict={result['verdict']} confidence={result['confidence']} flags={result['red_flags'][:2]}")
     print("Web-verify flagged-number test passed.")
+
+
+def test_phone_search_evidence_does_not_force_scam():
+    from app.llm import _mock_verdict
+
+    result = _mock_verdict(
+        "Your order is confirmed for tomorrow.",
+        [],
+        web_findings=[{"summary": "A web search returned reports."}],
+    )
+
+    assert result["verdict"] != "scam"
+    assert result["confidence"] < 92
 
 
 if __name__ == "__main__":

@@ -173,7 +173,9 @@ def test_groq_receives_only_dataset_labels_not_raw_examples(monkeypatch):
 def test_verdict_cache_separates_dataset_match_summaries(monkeypatch):
     calls = []
 
-    def fake_groq(message, patterns, web_findings=None, dataset_matches=None):
+    def fake_groq(
+        message, patterns, web_findings=None, dataset_matches=None, link_checks=None
+    ):
         calls.append(tuple(match.label for match in dataset_matches or []))
         return {
             "verdict": "suspicious",
